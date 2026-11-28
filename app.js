@@ -1,7 +1,7 @@
 // Página pública: ver cupos, registrarse, apartar, pagar con screenshot, mis cupos
-import { BIZ_TYPES, PLAN_KEYS, plansOf, planOfBiz, planBenefits, planBenefitsIntro, ventanaReserva, OFERTA_TXT, nombreCompleto, DEFAULT_BENEFITS_INTRO
-} from "./common.js?v=2026-11-28a";
-import { setupInstall, enAppInterna, salirAlNavegador } from "./common.js?v=2026-11-28a";
+import { BIZ_TYPES, PLAN_KEYS, plansOf, planOfBiz, planBenefits, planBenefitsIntro, ventanaReserva, OFERTA_TXT, nombreCompleto, DEFAULT_BENEFITS_INTRO, preciosListos
+} from "./common.js?v=2026-11-28d";
+import { setupInstall, enAppInterna, salirAlNavegador } from "./common.js?v=2026-11-28d";
 import {
   onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult
@@ -13,7 +13,7 @@ import {
   startUpdateWatcher, applyBrandColors, warmServer, uiConfirm, uiPrompt, setDialogBrand, viewImage, pushOverlay, dropOverlay, db, auth, bpath, api, setBusiness, businessFromUrl, bogNow, addDays, dow, hora12, fechaLarga, fechaCorta, toMillis, cop, esc,
   normalizePhone, waLink, statusBadge, fillTemplate, DEFAULT_WA_CONFIRM, computeSlots, dayCapacityUnits, staffHours, mapLinks, headerBgCss,
   toast, openModal, closeModal, setBusy, copyText, tmin, mstr, UNIT
-} from "./common.js?v=2026-11-28a";
+} from "./common.js?v=2026-11-28d";
 
 const $ = (id) => document.getElementById(id);
 const S = {
@@ -51,7 +51,7 @@ if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(BIZ_ID)) {
     if (b.dataset.lp === "trial") $("btnTrial").click(); else openAuth("login");
   });
   setTimeout(landingExtras, 0);   // 2026-11-24: demo, calculadora y barra fija de la página de venta
-  // 🚀 2026-11-28a · viene de la invitación de una página de negocio: se abre «Probar gratis» de una vez
+  // 🚀 2026-11-28d · viene de la invitación de una página de negocio: se abre «Probar gratis» de una vez
   if (new URLSearchParams(location.search).has("probar")) setTimeout(() => $("btnTrial").click(), 400);
 } else {
   setBusiness(BIZ_ID);
@@ -495,7 +495,7 @@ function renderServices() {
   const fitsMain = (s) => staffThatFit(s.id, Number(s.minutes || 0)).length > 0;
   if (S.mainId && !mains.some((s) => s.id === S.mainId && fitsMain(s))) { S.mainId = null; S.extras.clear(); }
   const groups = [];
-  const unaLista = S.settings?.serviceView === "lista";   // 2026-11-28a: el dueño eligió «una sola lista» en Servicios (sin categorías)
+  const unaLista = S.settings?.serviceView === "lista";   // 2026-11-28d: el dueño eligió «una sola lista» en Servicios (sin categorías)
   mains.forEach((s) => { const c = unaLista ? "Servicios" : (s.category || "").trim() || "Servicios"; let g = groups.find((x) => x.c === c); if (!g) groups.push(g = { c, list: [] }); g.list.push(s); });
   // Categorías como botones (Uñas, Pestañas, Cejas…): se ve una a la vez. La del servicio ya elegido queda marcada.
   if (S.cat && !groups.some((g) => g.c === S.cat)) S.cat = "";
@@ -640,7 +640,7 @@ function landingExtras() {
 }
 // planes de la página de venta: nombres, precios y oferta salen del súper panel (nunca escritos a mano)
 function pintarPlanesLanding() {
-  const box = $("lpPlanesBox"); if (!box || !document.body.classList.contains("is-landing")) return;
+  const box = $("lpPlanesBox"); if (!box || !document.body.classList.contains("is-landing") || !preciosListos(PLAT)) return;   // sin precios del súper panel, la sección no sale
   const P = plansOf(PLAT), rec = PLAT.recommendedPlan || "gold";
   box.innerHTML = PLAN_KEYS.map((k) => {
     const p = P[k], gratis = k === "free", ben = planBenefits(P, k).slice(0, 7);
@@ -1224,7 +1224,7 @@ $("mineList").addEventListener("click", async (e) => {
   const act = b.dataset.act;
   if (act === "pay") showPay(apt);
   if (act === "ticket") { closeModal("mineModal"); showTicket(apt); watchTicket(apt.code); }
-  // 2026-11-28a · falta poco y no puede ir: SÍ puede cancelar, diciendo el motivo (le llega al negocio). El dueño lo puede apagar en Configuración.
+  // 2026-11-28d · falta poco y no puede ir: SÍ puede cancelar, diciendo el motivo (le llega al negocio). El dueño lo puede apagar en Configuración.
   if (act === "cancel" && !canChange(apt) && apt.status !== "pending_payment" && S.settings?.lateCancel !== false) {
     const motivo = await uiPrompt("¿No puedes ir?", "Falta poco para tu cita. Sí la puedes cancelar: cuéntanos en una frase por qué no puedes ir. Se lo avisamos al negocio.", "", { okText: "Cancelar mi cita", cancelText: "Volver", danger: true });
     if (motivo === null) return;
@@ -1305,7 +1305,7 @@ const PLAT_P = getDoc(doc(db, "platform", "public")).then((d) => {
   if (S.settings) renderAll();
   const on = PLAT.trialEnabled !== false;
   $("trialCta").classList.toggle("hidden", !on);
-  // 2026-11-28a · en la página de un negocio NO hay «Probar gratis» mientras el cliente agenda (no se pierde la cita):
+  // 2026-11-28d · en la página de un negocio NO hay «Probar gratis» mientras el cliente agenda (no se pierde la cita):
   //   solo el sello chiquito abajo; la invitación sale DESPUÉS (cita confirmada y «Mis citas"), en otra pestaña.
   $("trialTop").classList.add("hidden"); $("trialTop").classList.remove("inline-flex");
   $("trialCta").classList.add("hidden");
@@ -1319,29 +1319,41 @@ const PSTYLE = { free: ["linear-gradient(140deg,#5B6782,#2b3446)", "#fff", "🎁
 let T_PLAN = null;
 function renderTrialPlans() {
   if (!PLAT_OK) { $("trialPlans").innerHTML = `<p class="py-10 text-center text-sm text-ink/60">Cargando los planes…</p>`; PLAT_P.then(() => { if (PLAT_OK) renderTrialPlans(); }); return; }
+  if (!preciosListos(PLAT)) { $("trialPlans").innerHTML = `<div class="py-8 text-center"><p class="text-sm text-ink/70">No pudimos cargar los planes. Revisa tu internet.</p><button type="button" class="btn-light mt-3" onclick="location.reload()">Intentar de nuevo</button></div>`; return; }   // nunca un precio de fábrica
   const P = plansOf(PLAT), rec = PLAT.recommendedPlan || "gold";
   if (!T_PLAN) T_PLAN = rec;
   const row = (label, f) => `<tr><td class="py-1.5 pr-1 text-left text-[11.5px] font-semibold text-ink/70">${label}</td>${PLAN_KEYS.map((k) => `<td class="py-1.5 text-center text-[12px] ${k === T_PLAN ? "bg-amber-50" : ""}">${f(k)}</td>`).join("")}</tr>`;
   const yes = (k, key) => ((P[k].features || []).includes(key) ? `<b class="text-emerald-600">✓</b>` : `<span class="text-ink/30">—</span>`);
-  $("trialPlans").innerHTML = `<p class="text-[11px] font-extrabold tracking-wider text-ink/50">PASO 1 DE ${T_PLAN === "free" ? 2 : 3}</p>
-    <p class="mb-3 font-narrow text-2xl font-bold leading-tight">Elige el plan para tu negocio</p>
-    <div class="grid grid-cols-3 gap-2">${PLAN_KEYS.map((k) => `<button type="button" class="relative rounded-2xl px-1.5 py-3 text-center" style="background:${PSTYLE[k][0]};color:${PSTYLE[k][1]};outline:3px solid ${k === T_PLAN ? "#17222E" : "transparent"};outline-offset:2px" data-tplan="${k}" aria-pressed="${k === T_PLAN}">
-      ${k === rec ? `<span class="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-pole-red px-1.5 text-[8.5px] font-extrabold text-white">RECOMENDADO</span>` : ""}
-      ${k === T_PLAN ? `<span class="absolute -right-1.5 -top-2 grid h-5 w-5 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-white">✓</span>` : ""}
-      <b class="block text-[14px]">${PSTYLE[k][2]} ${esc(P[k].name)}</b><span class="block text-[11px] opacity-90">${k === "free" ? P.free.days + " días" : cop(P[k].priceCOP) + "/mes"}</span>${k !== "free" && P[k].oferta ? `<span class="mx-auto mt-1 block w-fit rounded-full bg-white px-1.5 py-0.5 text-[9px] font-extrabold leading-tight" style="color:#B3202A">${OFERTA_TXT}</span>` : ""}</button>`).join("")}</div>
-    <div class="mt-3 rounded-2xl p-3" style="background:${T_PLAN === "gold" ? "linear-gradient(160deg,#fff6db,#fff)" : "#F2F5F8"};${T_PLAN === "gold" ? "border:1px solid #f5c542" : ""}">
-      <p class="mb-1 text-sm font-extrabold">${PSTYLE[T_PLAN][2]} Con ${esc(P[T_PLAN].name)}${P[T_PLAN].tagline ? `: <span class="font-semibold text-ink/70">${esc(P[T_PLAN].tagline)}</span>` : ""}</p>
-      ${planBenefitsIntro(P, T_PLAN) ? `<p class="mb-1 text-[12px] font-bold text-ink/60">${esc(planBenefitsIntro(P, T_PLAN))}</p>` : ""}
-      <ul class="space-y-1 text-[13px]">${planBenefits(P, T_PLAN).map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
-    </div>
-    <table class="mt-1 w-full border-collapse">
+  // 2026-11-28 · NUEVO DISEÑO (Alex aprobó la muestra): frase grande, 3 beneficios del plan que toque, tarjetas, la frase que quita el miedo
+  //   y un solo botón. Todo (nombres, precios, ofertas, frase de cada plan y días de prueba) sale del súper panel.
+  const orden = ["free", rec].concat(PLAN_KEYS.filter((k) => k !== "free" && k !== rec));
+  const BEN = {
+    free: ["Tus clientes ven tus horas libres y apartan solos, de día y de noche", "Confirmación al correo y la cita queda en su calendario", "Te avisa al celular cada cita nueva. Tú solo atiendes"],
+    basic: ["Tus clientes ven tus horas libres y apartan solos, de día y de noche", "Tu marca: portada, colores y logo", "Tus clientes con su historial, y avisos en Telegram"],
+    gold: ["Asistente de WhatsApp 24/7: responde y agenda por ti", "Recordatorio antes de cada cita: menos plantados", "Estados automáticos con tus cupos del día"]
+  };
+  const fin = (() => { const d = new Date(Date.now() + Number(P.free.days || 15) * 86400000); return new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "long" }).format(d).replace(/,/g, ""); })();
+  const tarjeta = (k) => `<button type="button" class="pw-op${k === T_PLAN ? " on" : ""}" data-tplan="${k}" aria-pressed="${k === T_PLAN}">
+      ${k === rec && k !== "free" ? `<span class="pw-tag">RECOMENDADO</span>` : ""}<span class="pw-r"></span>
+      <span class="min-w-0 flex-1 text-left"><b>${PSTYLE[k][2]} ${esc(P[k].name)}${k === "free" ? ` ${Number(P.free.days || 15)} días` : ""}</b><small>${esc(P[k].tagline || "")}</small>
+        ${k !== "free" && P[k].oferta ? `<span class="pw-of">${OFERTA_TXT}</span>` : ""}</span>
+      <span class="pw-pr">${k === "free" ? "$0" : `${cop(P[k].priceCOP)}<small>al mes</small>`}</span></button>`;
+  $("trialPlans").innerHTML = `
+    <div class="pw-ill" aria-hidden="true"><div class="pw-cal"><b>24/7</b><i>✆</i><s>✓ Cita apartada</s></div></div>
+    <h2 class="pw-h1">Tu agenda llena, sin contestar chats</h2>
+    <ul class="pw-ben">${BEN[T_PLAN].map((b) => `<li><span>✓</span>${esc(b)}</li>`).join("")}</ul>
+    ${orden.map(tarjeta).join("")}
+    <p class="pw-calma">${T_PLAN === "free" ? `Sin tarjeta y sin cobros automáticos. Tu prueba termina el <b>${esc(fin)}</b>: ese día eliges si sigues. Nada se cobra solo.` : `Pagas mes a mes por Bre-B${PLAT.nequiLink ? " o link de pago" : ""}. Sin contratos ni cobros automáticos: si no renuevas, no se cobra nada.`}</p>
+    <button type="button" id="trialNext" class="pw-btn">${T_PLAN === "free" ? "Crear mi agenda gratis" : "Seguir con " + esc(P[T_PLAN].name)} <span>›</span></button>
+    <details class="pw-todo"><summary>Ver todo lo que incluye cada plan</summary>
+    <table class="mt-2 w-full border-collapse">
       <tr><td></td>${PLAN_KEYS.map((k) => `<td class="pt-1 text-center text-[10.5px] font-extrabold text-ink/55 ${k === T_PLAN ? "bg-amber-50" : ""}">${esc(P[k].name.replace("Prueba gratis", "Prueba"))}</td>`).join("")}</tr>
       ${row("Agenda y cita rápida", () => `<b class="text-emerald-600">✓</b>`)}
       ${row("Días para reservar", (k) => `<b>${P[k].daysAhead}</b>`)}
       ${row("Profesionales", (k) => `<b>${P[k].maxStaff || "Sin límite"}</b>`)}
       ${[["whatsapp", "Bot de WhatsApp 24/7"], ["telegram", "Avisos en Telegram"], ["appearance", "Portada y colores"], ["clients", "Clientes"], ["images", "Imágenes"], ["marketing", "Marketing y estados"], ["activity", "Actividad"]].map(([key, l]) => row(l, (k) => yes(k, key))).join("")}
-    </table>
-    <button type="button" id="trialNext" class="btn-primary mt-3 w-full py-3">Siguiente</button>`;
+    </table></details>
+    <p class="pw-links"><a href="privacidad.html" target="_blank" rel="noopener">Términos</a><a href="privacidad.html" target="_blank" rel="noopener">Privacidad</a></p>`;
   $("trialPlans").querySelectorAll("[data-tplan]").forEach((b) => b.onclick = () => { T_PLAN = b.dataset.tplan; renderTrialPlans(); });
   $("trialNext").onclick = () => showTrialForm();
 }
@@ -1369,7 +1381,7 @@ $("btnTrial").onclick = () => {
   const f = $("trialForm");
   if (S.profile) { f.ownerName.value = `${S.profile.firstName || ""} ${S.profile.lastName || ""}`.trim(); f.whatsapp.value = S.profile.whatsapp || ""; }
   $("trialForm").classList.add("hidden"); $("trialDone").classList.add("hidden");
-  // 🚀 2026-11-28a · «Probar gratis» entra DIRECTO a la prueba (sin elegir plan): una sola pantalla. Los planes quedan en «Ver planes y precios».
+  // 🚀 2026-11-28d · «Probar gratis» entra DIRECTO a la prueba (sin elegir plan): una sola pantalla. Los planes quedan en «Ver planes y precios».
   if (PLAT.trialEnabled !== false) { T_PLAN = "free"; showTrialForm(true); }
   openModal("trialModal");
 };
