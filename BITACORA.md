@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-11-13** · Mary **agendador-ia-3.70** · Página **2026-11-28c** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-11-13** · Mary **agendador-ia-3.70** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,12 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-11-28 · página 2026-11-28d · 🧾 «Crea tu agenda» con estilo de pantalla de pago (en blanco)
+- **Alex** mandó una pantalla de pago de otra app como ejemplo; se le mostró la muestra en blanco y dijo «sí».
+- **`app.js` · `renderTrialPlans`:** dibujo arriba, «Tu agenda llena, sin contestar chats», **3 beneficios que cambian según el plan tocado** (prueba / Básico / Gold, solo cosas que ya hace), tarjetas en orden prueba → recomendado → el otro (con «RECOMENDADO» y «🔥 Súper oferta de lanzamiento» del súper panel), la frase que quita el miedo («Sin tarjeta y sin cobros automáticos. Tu prueba termina el <fecha>… Nada se cobra solo» o «Pagas mes a mes… si no renuevas, no se cobra nada»), un solo botón («Crear mi agenda gratis» / «Seguir con Gold») y «Ver todo lo que incluye cada plan» (la tabla de antes, plegada). Términos y Privacidad abajo.
+- **No se copió** del ejemplo: el precio semanal para inflar el ahorro, el fondo oscuro ni el cobro automático.
+- Estilos en `premium.css` (`.pw-…`). Revisado a 400 px sin desbordes ni errores. Prueba nueva.
 
 ### 2026-11-28 · página 2026-11-28c · 👑 el plan a la vista en el panel
 - **Pedido de Alex (captura del Inicio de una tienda):** «debe notarse el plan en el que está, que sea visible, y que al hacer clic te lleve a pagar o cambiar el plan».

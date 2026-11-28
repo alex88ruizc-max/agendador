@@ -885,3 +885,13 @@ test('2026-11-28c · 👑 El plan se ve debajo del nombre del negocio y un toque
   assert.match(adm, /Tu prueba gratis terminó · Elegir plan/); assert.match(adm, /vence en \$\{dias\} día/); assert.match(adm, /Prueba gratis\$\{dias !== null/);
   assert.match(adm, /!preciosListos\(A\.plat\)\) \{ b\.classList\.add\("hidden"\)/, 'sin precios del súper panel no muestra nada inventado');
 });
+
+test('2026-11-28d · 🧾 «Crea tu agenda» nuevo: frase grande, 3 beneficios del plan que toque, tarjetas, sin cobros automáticos y un solo botón (todo del súper panel)', { skip: !require('fs').existsSync(require('path').join(__dirname, '..', '..', 'app.js')) && 'sin la página aquí' }, () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'app.js'), 'utf8');
+  const f = app.slice(app.indexOf('function renderTrialPlans()'), app.indexOf('function showTrialForm('));
+  assert.match(f, /Tu agenda llena, sin contestar chats/); assert.match(f, /Sin tarjeta y sin cobros automáticos/); assert.match(f, /Nada se cobra solo/);
+  assert.match(f, /cop\(P\[k\]\.priceCOP\)/, 'el precio sale del súper panel'); assert.match(f, /P\[k\]\.tagline/); assert.match(f, /P\.free\.days/);
+  assert.ok(!/\$\s?\d{2}\.000/.test(f), 'ningún precio escrito');
+  assert.match(f, /BEN\[T_PLAN\]/, 'los beneficios cambian con el plan elegido'); assert.match(f, /Crear mi agenda gratis/); assert.match(f, /"Seguir con " \+ esc\(P\[T_PLAN\]\.name\)/);
+  assert.match(f, /Ver todo lo que incluye cada plan/);
+});
