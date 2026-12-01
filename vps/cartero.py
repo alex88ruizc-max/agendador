@@ -169,6 +169,39 @@ def limpiar_secretos(txt):
 # 🎓 3.68 · CASOS DE ENTRENAMIENTO del agendador (ya anonimizados por el bot: sin nombres, números, correos ni códigos).
 #    Cada 6 h (o con /casos) se suben los de hoy y ayer al repositorio PRIVADO, carpeta agendador/casos/. Nunca a uno público.
 _CASOS = {'t': 0, 'h': {}}
+# 🎓 3.71 · EXAMEN AUTOMÁTICO DEL CEREBRO (Alex: «¿por qué tengo que escribir examen? si te tengo a ti para eso»).
+#    Después de instalar una versión nueva de Mary (una vez por versión), el cartero corre el examen solo, en NUESTRO contenedor,
+#    le manda la nota a Alex y sube el resultado (sin claves) a la copia privada, para que Claude lo lea sin pedirle nada a Alex.
+_EXAMEN = {'t': 0, 'intentos': {}}
+def correr_examen():
+    try:
+        r = subprocess.run(['sudo', 'docker', 'exec', 'agendador-ia', 'node', 'banco/examen.js'], capture_output=True, text=True, timeout=300)
+        return ((r.stdout or '') + (r.stderr or '')).strip()
+    except Exception as e:
+        return '❌ No pude correr el examen: ' + str(e)[:200]
+def examen_auto():
+    if not env_valor('ANTHROPIC_API_KEY') or time.time() - _EXAMEN['t'] < 600: return ''
+    _EXAMEN['t'] = time.time()
+    m = re.search(r'"version":"([^"]+)"', curl('/salud'))
+    if not m: return ''
+    ver = m.group(1); marca = os.path.join(AQUI, 'datos', 'examen-version.txt')
+    try:
+        if open(marca).read().strip() == ver: return ''
+    except Exception: pass
+    n = _EXAMEN['intentos'][ver] = _EXAMEN['intentos'].get(ver, 0) + 1
+    if n > 3: return ''
+    out = correr_examen()
+    if 'NOTA DEL CEREBRO' not in out: return '' if n < 3 else '⚠️ No pude correr el examen automático del cerebro (' + ver + '):\n' + out[-600:]
+    open(marca, 'w').write(ver)
+    try:
+        import base64
+        texto, _ = limpiar_secretos(out)
+        s0, r0 = gh_copia('GET', '')
+        if s0 == 200 and r0.get('private') is True:
+            nombre = 'agendador/examen/' + ver + '-' + time.strftime('%Y-%m-%d') + '.txt'
+            gh_copia('PUT', '/contents/' + nombre, {'message': 'examen del cerebro ' + ver, 'content': base64.b64encode(texto.encode()).decode(), 'branch': r0.get('default_branch') or 'main'})
+    except Exception as e: print('examen:', e, flush=True)
+    return ('🎓 Examen automático del cerebro (' + ver + ')\n\n' + out)[-3800:]
 def casos_subir(forzar=False):
     import hashlib, base64
     if not GH_TOKEN: return '⚠️ Falta GH_TOKEN'
@@ -457,14 +490,9 @@ def cmd_ia(m):
         env_poner('ANTHROPIC_API_KEY', llave)
         if not env_valor('IA_MODO'): env_poner('IA_MODO', 'sombra')
         return '🔐 Llave guardada (y borré tu mensaje del chat). Arranca en ' + IA_MODOS[env_valor('IA_MODO') or 'sombra'] + '.\n' + reiniciar_ia()
-    if len(p) >= 2 and p[1].lower() == 'examen':   # 🎓 3.71: el examen del cerebro (casos reales; solo en NUESTRO contenedor)
+    if len(p) >= 2 and p[1].lower() == 'examen':   # 🎓 3.71: el examen del cerebro a mano (también corre SOLO después de cada instalación)
         if not env_valor('ANTHROPIC_API_KEY'): return '❌ Primero guarda la llave: /ia clave sk-ant-…'
-        try:
-            r = subprocess.run(['sudo', 'docker', 'exec', 'agendador-ia', 'node', 'banco/examen.js'], capture_output=True, text=True, timeout=300)
-            out = (r.stdout or '') + (r.stderr or '')
-        except Exception as e:
-            out = '❌ No pude correr el examen: ' + str(e)[:200]
-        return ('🎓 Examen del cerebro\n\n' + out.strip())[-3800:]
+        return ('🎓 Examen del cerebro\n\n' + correr_examen())[-3800:]
     if len(p) >= 2 and p[1].lower() in IA_MODOS:
         if not env_valor('ANTHROPIC_API_KEY'): return '❌ Primero guarda la llave: /ia clave sk-ant-…'
         env_poner('IA_MODO', p[1].lower())
@@ -472,7 +500,7 @@ def cmd_ia(m):
     modo = env_valor('IA_MODO') or 'sombra'
     return ('🤖 Respuestas inteligentes (Claude)\nLlave: ' + ('✅ guardada' if env_valor('ANTHROPIC_API_KEY') else '❌ falta') + '\nModo: ' + IA_MODOS.get(modo, modo) +
             '\nHoy: ' + curl('/salud').split('"ia":"')[-1].split('"')[0] +
-            '\n\nComandos:\n/ia clave sk-ant-…  (la guardo y borro tu mensaje)\n/ia examen  (🎓 la nota del cerebro con casos reales, cuesta menos de 1 centavo)\n/ia sombra  (prueba: solo mira)\n/ia activo  (🧠 el cerebro atiende a los clientes)\n/ia apagado')
+            '\n\nComandos:\n/ia clave sk-ant-…  (la guardo y borro tu mensaje)\n/ia examen  (🎓 la nota del cerebro; corre solo después de cada instalación)\n/ia sombra  (prueba: solo mira)\n/ia activo  (🧠 el cerebro atiende a los clientes)\n/ia apagado')
 def cmd_modo(texto):
     p = texto.split()
     actual = env_valor('MARY_MODO') or 'prueba'
@@ -573,6 +601,10 @@ def main():
         espejo_solo()   # 3.61: copia en vivo de los md de Epic (solo lectura; como mucho cada 10 min)
         try: casos_subir()   # 3.68: casos de entrenamiento anonimizados, cada 6 h
         except Exception as e: print('casos:', e, flush=True)
+        try:
+            x = examen_auto()   # 3.71: una vez por versión, solo
+            if x: decir(x)
+        except Exception as e: print('examen:', e, flush=True)
         try:
             r = tg('getUpdates', {'offset': pos, 'timeout': 50, 'allowed_updates': ['message']}, timeout=70)
             for u in r.get('result', []):
