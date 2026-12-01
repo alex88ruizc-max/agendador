@@ -179,6 +179,38 @@ def correr_examen():
         return ((r.stdout or '') + (r.stderr or '')).strip()
     except Exception as e:
         return '❌ No pude correr el examen: ' + str(e)[:200]
+# 📆 3.73 · SEGUIMIENTO DIARIO (orden de Alex, 1-dic: «debe seguir en seguimiento y haciéndole examen todos los días; el update a las 8 p. m.»).
+#    Todos los días desde las 7:00 p. m. (Bogotá) el cartero corre el examen y sube a la copia privada la nota y los casos del día,
+#    para que Claude arme el informe de las 8 p. m. con las correcciones propuestas. No le escribe a Alex (el informe se lo da Claude).
+def examen_diario():
+    if not env_valor('ANTHROPIC_API_KEY'): return
+    b = time.gmtime(time.time() - 5 * 3600); hoy = time.strftime('%Y-%m-%d', b)
+    if b.tm_hour < 19 or _EXAMEN.get('dia') == hoy: return
+    marca = os.path.join(AQUI, 'datos', 'examen-dia.txt')
+    try:
+        if open(marca).read().strip() == hoy: _EXAMEN['dia'] = hoy; return
+    except Exception: pass
+    n = _EXAMEN.setdefault('intDia', {}); n[hoy] = n.get(hoy, 0) + 1
+    if n[hoy] > 3: _EXAMEN['dia'] = hoy; return
+    out = correr_examen()
+    if 'NOTA DEL CEREBRO' not in out: return
+    _EXAMEN['dia'] = hoy; open(marca, 'w').write(hoy)
+    try: casos_subir(True)
+    except Exception as e: print('casos:', e, flush=True)
+    m = re.search(r'"version":"([^"]+)"', curl('/salud')); sal = curl('/salud')
+    ia = sal.split('"ia":"')[-1].split('"')[0] if '"ia":"' in sal else ''
+    subir_copia('agendador/examen/' + hoy + '-diario.txt', 'Mary: ' + (m.group(1) if m else '?') + '\nIA hoy: ' + ia + '\n\n' + out, 'examen diario ' + hoy)
+def subir_copia(nombre, texto, mensaje):
+    import base64
+    texto, _ = limpiar_secretos(texto)
+    s0, r0 = gh_copia('GET', '')
+    if s0 != 200 or r0.get('private') is not True: return False
+    rama = r0.get('default_branch') or 'main'
+    cuerpo = {'message': mensaje, 'content': base64.b64encode(texto.encode()).decode(), 'branch': rama}
+    s1, r1 = gh_copia('GET', '/contents/' + nombre + '?ref=' + rama)
+    if s1 == 200 and r1.get('sha'): cuerpo['sha'] = r1['sha']
+    s2, _ = gh_copia('PUT', '/contents/' + nombre, cuerpo)
+    return s2 in (200, 201)
 def examen_auto():
     if not env_valor('ANTHROPIC_API_KEY') or time.time() - _EXAMEN['t'] < 600: return ''
     _EXAMEN['t'] = time.time()
@@ -193,13 +225,7 @@ def examen_auto():
     out = correr_examen()
     if 'NOTA DEL CEREBRO' not in out: return '' if n < 3 else '⚠️ No pude correr el examen automático del cerebro (' + ver + '):\n' + out[-600:]
     open(marca, 'w').write(ver)
-    try:
-        import base64
-        texto, _ = limpiar_secretos(out)
-        s0, r0 = gh_copia('GET', '')
-        if s0 == 200 and r0.get('private') is True:
-            nombre = 'agendador/examen/' + ver + '-' + time.strftime('%Y-%m-%d') + '.txt'
-            gh_copia('PUT', '/contents/' + nombre, {'message': 'examen del cerebro ' + ver, 'content': base64.b64encode(texto.encode()).decode(), 'branch': r0.get('default_branch') or 'main'})
+    try: subir_copia('agendador/examen/' + ver + '-' + time.strftime('%Y-%m-%d') + '.txt', out, 'examen del cerebro ' + ver)
     except Exception as e: print('examen:', e, flush=True)
     return ('🎓 Examen automático del cerebro (' + ver + ')\n\n' + out)[-3800:]
 def casos_subir(forzar=False):
@@ -605,6 +631,8 @@ def main():
             x = examen_auto()   # 3.71: una vez por versión, solo
             if x: decir(x)
         except Exception as e: print('examen:', e, flush=True)
+        try: examen_diario()   # 3.73: seguimiento diario (7 p. m. Bogotá) para el informe de las 8 p. m.
+        except Exception as e: print('examen diario:', e, flush=True)
         try:
             r = tg('getUpdates', {'offset': pos, 'timeout': 50, 'allowed_updates': ['message']}, timeout=70)
             for u in r.get('result', []):

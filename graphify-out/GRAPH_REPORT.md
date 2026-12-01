@@ -1,18 +1,18 @@
 # Graph Report - agendador  (2026-12-01)
 
 ## Corpus Check
-- 39 files · ~217,018 words
+- 39 files · ~217,617 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: (none) 7, .css 5, .otf 4)
 - WARNING: 20 of 72 files seen (28%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1297 nodes · 3781 edges · 62 communities (54 shown, 8 thin omitted)
+- 1299 nodes · 3792 edges · 61 communities (54 shown, 7 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 182 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `32272c77`
+- Built from commit: `13df05e2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -33,7 +33,7 @@
 - drawImage
 - estado.js
 - cuposLocal.js
-- renderSettings
+- bogNow
 - environment
 - textos.js
 - agendador-ia
@@ -45,7 +45,7 @@
 - esc
 - options
 - waha-agendador
-- openQuick
+- renderStaffTab
 - reglas.js
 - actualizar-google.sh script
 - correo.gs
@@ -60,16 +60,15 @@
 - switchTab
 - cerebro
 - log
-- showTicket
+- renderWaBot
 - tarea-clasp
 - oido-agendador
 - ia.js
-- renderBiz
+- config.js
 - push.js
 - soporte.js
 - tarea-banco
 - iaFalsa
-- landingExtras
 - atenderPedidoWa
 - guideSteps
 - anotar
@@ -92,39 +91,39 @@
 ## Surprising Connections (you probably didn't know these)
 - `llega()` --calls--> `deWaha()`  [EXTRACTED]
   vps/banco/escenarios.js → vps/principal.js
+- `newsUnread()` --calls--> `toMillis()`  [EXTRACTED]
+  admin.js → common.js
 - `openPlatformNews()` --calls--> `esc()`  [EXTRACTED]
   admin.js → common.js
-- `activeStories()` --calls--> `toMillis()`  [EXTRACTED]
+- `openPlatformNews()` --calls--> `toMillis()`  [EXTRACTED]
   admin.js → common.js
-- `clientHistory()` --calls--> `toMillis()`  [EXTRACTED]
-  admin.js → common.js
-- `isBusy()` --calls--> `toMillis()`  [EXTRACTED]
+- `startNews()` --calls--> `toMillis()`  [EXTRACTED]
   admin.js → common.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (62 total, 8 thin omitted)
+## Communities (61 total, 7 thin omitted)
 
 ### Community 0 - "principal.js"
 Cohesion: 0.04
 Nodes (57): AGRUPA, alMensaje(), anonimizar(), atendidos, AUDIENCIA, avisados, _banco, BOT (+49 more)
 
 ### Community 1 - "toMillis"
-Cohesion: 0.23
-Nodes (14): newsUnread(), openPlatformNews(), renderBell(), startNews(), canChange(), toMillis(), hideOrder(), render() (+6 more)
+Cohesion: 0.33
+Nodes (10): toMillis(), hideOrder(), render(), renderMonth(), renderNewsAdmin(), renderOrders(), renderPayments(), renderTodo() (+2 more)
 
 ### Community 2 - "renderHome"
-Cohesion: 0.09
-Nodes (36): accesosDe(), accesosHtml(), accPermitidos(), actStats(), bogDay(), bogHour(), buildRecs(), estadoCupos() (+28 more)
+Cohesion: 0.13
+Nodes (23): accesosDe(), accesosHtml(), accPermitidos(), activeStories(), actStats(), bogDay(), bogHour(), buildRecs() (+15 more)
 
 ### Community 3 - "admin.js"
 Cohesion: 0.03
-Nodes (73): A, ACC_CORTO, ACC_DEF, ACT, ACTIVE, ALL_TABS, ayudaHtml(), ayudaUrl() (+65 more)
+Nodes (74): A, ACC_CORTO, ACC_DEF, ACT, ACTIVE, ALL_TABS, ayudaHtml(), ayudaUrl() (+66 more)
 
 ### Community 4 - "common.js"
 Cohesion: 0.04
-Nodes (61): pmProblem(), renderPM(), app, APP_VERSION, auth, BENEFITS_VIEJOS, BID, BIZ_TYPES (+53 more)
+Nodes (63): pmProblem(), renderPM(), ventana(), app, APP_VERSION, auth, BENEFITS_VIEJOS, BID (+55 more)
 
 ### Community 5 - "openStoryViewer"
 Cohesion: 0.26
@@ -135,32 +134,32 @@ Cohesion: 0.09
 Nodes (24): assert, audio(), CATALOGO, CONFIRMADA, delNegocio(), DIR, DOS, filas() (+16 more)
 
 ### Community 7 - "bpath"
-Cohesion: 0.13
-Nodes (50): aptAction(), bloqueo(), botCfg(), botGuardar(), brPreview(), clientHistory(), closeM(), connectWhatsApp() (+42 more)
+Cohesion: 0.14
+Nodes (46): aptAction(), bloqueo(), clientHistory(), closeM(), connectWhatsApp(), deleteClient(), geoSkipKey(), goStep() (+38 more)
 
 ### Community 8 - "openAptModal"
-Cohesion: 0.16
-Nodes (14): abrirCupos(), loadModalLocks(), loadQLocks(), onErr(), openAptModal(), refCap(), refLevels(), refLink() (+6 more)
+Cohesion: 0.60
+Nodes (5): loadModalLocks(), openAptModal(), renderExtras(), renderModalSlots(), staffOptions()
 
 ### Community 9 - "cartero.py"
 Cohesion: 0.09
-Nodes (40): atender(), auditoria(), puertos(), bajar(), banco_web(), casos_subir(), cmd_epicmd(), cmd_ia() (+32 more)
+Nodes (42): atender(), auditoria(), puertos(), bajar(), banco_web(), casos_subir(), cmd_epicmd(), cmd_ia() (+34 more)
 
 ### Community 10 - "mary.gs"
 Cohesion: 0.07
 Nodes (69): MARY_SIEMPRE, maryAgenda(), maryAsistencia_(), maryAvisada_(), maryAvisos_(), maryAvisosCfg_(), maryAvisoWa_(), maryBotCfg_() (+61 more)
 
 ### Community 11 - "app.js"
-Cohesion: 0.07
-Nodes (65): citasCliente(), citasDeClientes(), citasHtml(), k10(), renderQDays(), APP, BIZ_ID, bookingStaff() (+57 more)
+Cohesion: 0.06
+Nodes (61): afterGoogle(), APP, BIZ_ID, bookingStaff(), boot(), busyUntilLabel(), checkPhone(), CITA_LINK (+53 more)
 
 ### Community 12 - "atenderMensaje"
 Cohesion: 0.18
 Nodes (32): anotar(), apagarGlobal(), ASIS, atenderMensaje(), atiende(), bajarMediaWaha(), botAlDia(), botDe() (+24 more)
 
 ### Community 13 - "drawImage"
-Cohesion: 0.19
-Nodes (16): activeStories(), drawImage(), drawOwnStory(), drawRich(), drawStory(), fitText(), hexRgba(), loadImg() (+8 more)
+Cohesion: 0.15
+Nodes (23): apInitials(), darkenIfLight(), drawImage(), drawOwnStory(), drawRich(), drawStory(), fitText(), freeSlotsFor() (+15 more)
 
 ### Community 14 - "estado.js"
 Cohesion: 0.20
@@ -170,9 +169,9 @@ Nodes (16): color(), DCORTO, DIAS, fechaLarga(), FUENTES, inicial(), linkCorto()
 Cohesion: 0.18
 Nodes (21): crear(), contexto(), cupos(), datos(), dias(), guia(), horas(), DIAS (+13 more)
 
-### Community 16 - "renderSettings"
-Cohesion: 0.24
-Nodes (10): palabraEquipo(), readPM(), renderSettings(), saveSettings(), tgPorQue(), trialDays(), ventanaAdmin(), fastSave() (+2 more)
+### Community 16 - "bogNow"
+Cohesion: 0.17
+Nodes (28): citasHtml(), estadoCupos(), renderQDays(), dayBookable(), dayGrid(), dayRatio(), firstOpenDay(), freeFrom() (+20 more)
 
 ### Community 17 - "environment"
 Cohesion: 0.17
@@ -200,15 +199,15 @@ Nodes (10): container_name, depends_on, env_file, image, mem_limit, networks, po
 
 ### Community 23 - "openWizard"
 Cohesion: 0.22
-Nodes (13): closeWizard(), drawWizard(), imgToDataUrl(), leerDuracion(), openWizard(), panelPrefs(), renderAppearance(), renderPanelOrder() (+5 more)
+Nodes (13): closeWizard(), drawWizard(), imgToDataUrl(), leerDuracion(), openWizard(), renderAppearance(), renderPanelOrder(), wizChange() (+5 more)
 
 ### Community 24 - "handleAct"
-Cohesion: 0.13
-Nodes (25): copyText(), planOfBiz(), uiPrompt(), addMonths(), adminUrl(), daysLeft(), deleteBusiness(), dm() (+17 more)
+Cohesion: 0.14
+Nodes (26): openConsent(), presence(), showPay(), closeModal(), hideModal(), openModal(), addMonths(), adminUrl() (+18 more)
 
 ### Community 25 - "esc"
-Cohesion: 0.12
-Nodes (38): aptCard(), planPrice(), quienBloq(), recEstado(), recLinea(), recResumen(), renderAgenda(), renderCupos() (+30 more)
+Cohesion: 0.13
+Nodes (39): aptCard(), brPreview(), custName(), hoyListaHtml(), loadLost(), planPrice(), quienBloq(), recResumen() (+31 more)
 
 ### Community 26 - "options"
 Cohesion: 0.33
@@ -218,9 +217,9 @@ Nodes (9): logging, logging, driver, options, logging, max-file, max-size, loggi
 Cohesion: 0.25
 Nodes (8): waha-agendador, container_name, image, mem_limit, networks, ports, restart, volumes
 
-### Community 28 - "openQuick"
-Cohesion: 0.43
-Nodes (8): lookupPhone(), openQuick(), qMinutes(), qSlotsFor(), renderQSlots(), renderQStaff(), updQSave(), normalizePhone()
+### Community 28 - "renderStaffTab"
+Cohesion: 0.17
+Nodes (16): freeNowStaff(), h12s(), hoursSummary(), isBusy(), isServing(), meStaff(), myStaff(), qMinutes() (+8 more)
 
 ### Community 29 - "reglas.js"
 Cohesion: 0.18
@@ -255,8 +254,8 @@ Cohesion: 0.24
 Nodes (10): calificar(), CASOS, DIAS, fechaEsperada(), fs, hoyF(), main(), mas() (+2 more)
 
 ### Community 42 - "switchTab"
-Cohesion: 0.18
-Nodes (28): goTab(), isOwner(), isTrial(), linkOptOn(), lockCard(), lockedNow(), mwCuenta(), mwEsperar() (+20 more)
+Cohesion: 0.10
+Nodes (41): abrirCupos(), applyPanelBrand(), goTab(), isOwner(), isTrial(), linkOptOn(), loadQLocks(), lockCard() (+33 more)
 
 ### Community 43 - "cerebro"
 Cohesion: 0.21
@@ -266,9 +265,9 @@ Nodes (15): ahoraLocal(), avisarDueno(), casoAnotar(), casoNegocio(), cerebro(),
 Cohesion: 0.32
 Nodes (15): arrancarRelojes(), botFresco(), cada(), entregarAvisos(), gas(), leer(), llavesPush(), log() (+7 more)
 
-### Community 45 - "showTicket"
+### Community 45 - "renderWaBot"
 Cohesion: 0.13
-Nodes (21): afterGoogle(), connectTg(), googleBloqueado(), loadProfile(), openAccount(), openAuth(), openConsent(), presence() (+13 more)
+Nodes (21): botCfg(), botGuardar(), cargarReporte(), maryWaCard(), mwCuenta(), mwEsperar(), mwGuia(), mwPintar() (+13 more)
 
 ### Community 46 - "tarea-clasp"
 Cohesion: 0.29
@@ -282,9 +281,9 @@ Nodes (13): HILOS, IDIOMA, MODELO, build, container_name, cpus, environment, ima
 Cohesion: 0.24
 Nodes (12): @anthropic-ai/sdk, ACCIONES, contextoCliente(), contextoNegocio(), cop(), crear(), pensar(), DIAS (+4 more)
 
-### Community 49 - "renderBiz"
-Cohesion: 0.22
-Nodes (14): apInitials(), applyPanelBrand(), darkenIfLight(), renderApPreview(), renderBiz(), applyBrandColors(), darken(), headerBgCss() (+6 more)
+### Community 49 - "config.js"
+Cohesion: 0.33
+Nodes (5): API_URL, DEFAULT_BUSINESS_ID, firebaseConfig, META_APP_ID, META_CONFIG_ID
 
 ### Community 50 - "push.js"
 Cohesion: 0.22
@@ -307,8 +306,8 @@ Cohesion: 0.24
 Nodes (20): alEventoConexion(), asegurarInstancia(), atenderPedidoWa(), audienciaDe(), contactosDe(), enviarEstado(), estadoInstancia(), evo() (+12 more)
 
 ### Community 56 - "guideSteps"
-Cohesion: 0.15
-Nodes (19): fabClave(), fabEstado(), guiaFab(), guideCard(), guideDone(), guideProgress(), guideSteps(), hayBot() (+11 more)
+Cohesion: 0.22
+Nodes (13): fabClave(), fabEstado(), guiaFab(), guideCard(), guideDone(), guideProgress(), guideSteps(), hayBot() (+5 more)
 
 ### Community 57 - "anotar"
 Cohesion: 0.26
@@ -325,13 +324,13 @@ Nodes (21): imapflow, mailparser, @resvg/resvg-js, revisarBuzon(), letras(), png
 ## Knowledge Gaps
 - **3 isolated node(s):** `RFC-5545`, `RFC-8291`, `RFC-8292`
   These have ≤1 connection - possible missing edges. (Counts symbols only; 358 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **8 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `esc()` connect `esc` to `toMillis`, `renderHome`, `admin.js`, `common.js`, `openStoryViewer`, `bpath`, `openAptModal`, `switchTab`, `app.js`, `drawImage`, `showTicket`, `renderSettings`, `renderBiz`, `openWizard`, `guideSteps`, `handleAct`, `openQuick`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+- **Why does `esc()` connect `esc` to `toMillis`, `renderHome`, `admin.js`, `common.js`, `openStoryViewer`, `bpath`, `openAptModal`, `switchTab`, `app.js`, `renderWaBot`, `drawImage`, `bogNow`, `openWizard`, `guideSteps`, `handleAct`, `renderStaffTab`?**
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `crear()` (e.g. with `asistente.js` and `catalogo()`) actually correct?**
   _`crear()` has 11 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `RFC-5545`, `RFC-8291`, `RFC-8292` to the rest of the system?**
@@ -341,6 +340,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `@resvg/resvg-js` connect `package.json` to `pruebas.js`?**
   _High betweenness centrality (0.008) - this node is a cross-community bridge._
 - **Should `renderHome` be split into smaller, more focused modules?**
-  _Cohesion score 0.09206349206349207 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13043478260869565 - nodes in this community are weakly interconnected._
 - **Should `admin.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.03212576896787423 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.030969030969030968 - nodes in this community are weakly interconnected._

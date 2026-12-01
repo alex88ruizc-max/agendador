@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const T = require('./textos'), C = require('./correo'), E = require('./estado'), A = require('./asistente');
 
-const VERSION = 'agendador-ia-3.72';
+const VERSION = 'agendador-ia-3.73';
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 const CFG = {
   puerto: parseInt(env('PUERTO', '3060'), 10),
@@ -764,13 +764,15 @@ async function cerebro(neg, c, k, ca) {
   if (!r.ok) { de('falló (' + r.motivo + '): siguen las reglas'); return null; }
   IA_USO.cerebro = IA_USO.cerebro || {}; IA_USO.cerebro[r.accion] = (IA_USO.cerebro[r.accion] || 0) + 1;
   const t = A.sinTilde(texto).toLowerCase();
+  const via = 'cerebro:' + r.accion + (r.opcion ? ' ' + r.opcion : '') + (r.fecha ? ' ' + r.fecha : '') + (r.hora ? ' ' + r.hora : '');   // 3.73: el caso guardado dice qué decidió (para el seguimiento diario)
+  if (!['reglas', 'nada'].includes(r.accion)) CASO_VIA.set(k, via);
   const correr = async (extra) => ASIS.manejar(neg, Object.assign({}, ca, { rowId: '' }, extra));
-  const puente = async () => { if (r.texto) { CASO_VIA.set(k, 'ia'); await escribir(neg, c.tel, r.texto); } };
+  const puente = async () => { if (r.texto) { CASO_VIA.set(k, via); await escribir(neg, c.tel, r.texto); } };
   if (r.accion === 'reglas') { de('→ reglas'); return null; }
   if (r.accion === 'nada') { de('no hacía falta responder'); return 'cerebro: nada'; }
-  if (r.accion === 'responder') { if (!r.texto) return null; CASO_VIA.set(k, 'ia'); await escribir(neg, c.tel, r.texto); de('respondió'); return 'cerebro: respondió'; }
+  if (r.accion === 'responder') { if (!r.texto) return null; CASO_VIA.set(k, via); await escribir(neg, c.tel, r.texto); de('respondió'); return 'cerebro: respondió'; }
   if (r.accion === 'dueno') {
-    CASO_VIA.set(k, 'ia'); await escribir(neg, c.tel, r.texto || 'Déjame confirmarlo con el negocio y te aviso por aquí 🙏');
+    CASO_VIA.set(k, via); await escribir(neg, c.tel, r.texto || 'Déjame confirmarlo con el negocio y te aviso por aquí 🙏');
     const ok = await avisarDueno(neg, c, k, r.preguntaDueno || texto, lib && lib.nombre);
     de('lo pasó al dueño' + (ok ? '' : ' (sin número de avisos: queda en el registro)') + ': «' + (r.preguntaDueno || texto).slice(0, 120) + '»'); return 'cerebro: al dueño';
   }

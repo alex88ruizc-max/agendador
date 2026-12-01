@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.72** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.73** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,13 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-01 · agendador-ia-3.73 · 📆 seguimiento diario del cerebro (informe a las 8 p. m.)
+- **Primer examen real (3.71, 30-nov):** **94,4 / 100** en 18 casos reales, costó US$0,0045. Falló E17 («Si mija yo miro en el link…» → «reglas», esperaba no responder). Ojo aunque el examen lo dio por bueno: a «¿Esta me la puedo hacer??» (con foto) contestó «¡Claro que sí!» sin ver la foto; debería pasárselo al dueño (corrección propuesta, sin hacer).
+- **Orden de Alex:** «debe seguir en seguimiento y haciéndole examen todos los días; me das el update a las 8 p. m. todos los días con las correcciones propuestas».
+- **Cartero · `examen_diario()`:** todos los días desde las **7:00 p. m.** (Bogotá) corre el examen en `agendador-ia` y sube a la copia privada `agendador/examen/AAAA-MM-DD-diario.txt` (nota + versión + lo que hizo la IA hoy), y los casos del día. No le escribe a Alex.
+- **Casos:** ahora dicen lo que decidió el cerebro (`via: "cerebro:elegir ap:si"`, `"cerebro:cupos 2026-12-02"`…), para ver en los chats reales qué hizo.
+- **Claude** tiene una tarea programada a las **7:40 p. m.** (Bogotá): lee el examen y los casos del día y le da a Alex el informe con las correcciones propuestas antes de las 8 p. m. Las correcciones se hacen solo con el «sí» de Alex.
 
 ### 2026-12-01 · agendador-ia-3.71 · 🧠 EL CEREBRO (copiado de Mary de Epic) + examen con casos reales
 - **Alex:** «Cópiate de Epic hoy, instaló el cerebro». Leído en la copia de Epic (ESTADO 1796–1908, CLAUDE 106–135): cerebro 521, encendido allá el 30-nov 6:11 p. m. para preguntas y ventas. Idea: una IA con libreta del cliente + conversación + reglas + catálogo que **elige una acción de una lista cerrada**; **el código verifica**; corre callado primero y se enciende con su interruptor; antes de encender, un **examen fijo con chats reales**.
