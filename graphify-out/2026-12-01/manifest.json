@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "vps/banco/escenarios.js": {
-    "mtime": 1796084291.1647067,
-    "seen": 1796084662.3507814,
-    "ast_hash": "427a03c2bc8f0f164240ee5ad14f48ce",
+    "mtime": 1796087637.8528354,
+    "seen": 1796087992.342864,
+    "ast_hash": "fb65e73115a6332374bd4051c65752ff",
     "semantic_hash": ""
   },
   "vps/banco/pruebas.js": {
@@ -115,9 +115,9 @@
     "language": "language=.js"
   },
   "vps/gs/mary.gs": {
-    "mtime": 1796087123.5171921,
-    "seen": 1796087352.1795194,
-    "ast_hash": "0fe6be3c0909fe4a5a22cac783045534",
+    "mtime": 1796087763.2172396,
+    "seen": 1796087992.3429322,
+    "ast_hash": "81d4d8230becd362b5116a7a80d4bb1e",
     "semantic_hash": "",
     "language": "language=.js"
   },
@@ -152,9 +152,9 @@
     "semantic_hash": ""
   },
   "vps/principal.js": {
-    "mtime": 1796087123.5157056,
-    "seen": 1796087352.1795535,
-    "ast_hash": "3b46a155523868d224e8ad3ab1193816",
+    "mtime": 1796087763.2159092,
+    "seen": 1796087992.3429725,
+    "ast_hash": "9fc37adf406ad92536a39e1c0eb738fc",
     "semantic_hash": ""
   },
   "vps/textos.js": {
@@ -182,9 +182,9 @@
     "semantic_hash": ""
   },
   "BITACORA.md": {
-    "mtime": 1796087123.533587,
-    "seen": 1796087352.1795778,
-    "ast_hash": "39b4fde4941e4c1e70e9df35b490c4d6",
+    "mtime": 1796087763.2326653,
+    "seen": 1796087992.3430011,
+    "ast_hash": "24b78dcbb5bc7a634a3c3f1dbee8a254",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -218,9 +218,9 @@
     "semantic_hash": ""
   },
   "vps/LEEME.txt": {
-    "mtime": 1796087123.5341527,
-    "seen": 1796087352.179613,
-    "ast_hash": "b531210c3725fbb43e91cbd7775e2b20",
+    "mtime": 1796087763.2331073,
+    "seen": 1796087992.3430407,
+    "ast_hash": "ab496f5e604f3ff910889e18f03c3b6c",
     "semantic_hash": ""
   },
   "vps/banco/reglas.js": {
@@ -296,15 +296,15 @@
     "semantic_hash": ""
   },
   "vps/banco/examen.js": {
-    "mtime": 1796084476.1681387,
-    "seen": 1796084662.350787,
-    "ast_hash": "3f7caa6dc2448044c5ddd67b711c6aab",
+    "mtime": 1796087763.208979,
+    "seen": 1796087992.3428705,
+    "ast_hash": "00492a027d58687ba7bd9ed536aaf179",
     "semantic_hash": ""
   },
   "vps/ia.js": {
-    "mtime": 1796083671.3341858,
-    "seen": 1796084662.3508623,
-    "ast_hash": "77e4a78a6eee80136a4841977369c23a",
+    "mtime": 1796087492.1878586,
+    "seen": 1796087992.342941,
+    "ast_hash": "e63585b73f0ceb5358c5534306f5ab24",
     "semantic_hash": ""
   },
   "vps/soporte.js": {

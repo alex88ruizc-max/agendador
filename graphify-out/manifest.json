@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "vps/cartero.py": {
-    "mtime": 1796087111.8517306,
-    "seen": 1796087352.179485,
-    "ast_hash": "6367096098c16db782193aff18202174",
+    "mtime": 1796088037.3789473,
+    "seen": 1796088280.8268251,
+    "ast_hash": "01d266dff39b965102c17bc07a4a2920",
     "semantic_hash": ""
   },
   "vps/conectar.sh": {
@@ -115,9 +115,9 @@
     "language": "language=.js"
   },
   "vps/gs/mary.gs": {
-    "mtime": 1796087763.2172396,
-    "seen": 1796087992.3429322,
-    "ast_hash": "81d4d8230becd362b5116a7a80d4bb1e",
+    "mtime": 1796088051.8520133,
+    "seen": 1796088280.8268673,
+    "ast_hash": "8e78b2f14ccb4007cbf178040ffac488",
     "semantic_hash": "",
     "language": "language=.js"
   },
@@ -152,9 +152,9 @@
     "semantic_hash": ""
   },
   "vps/principal.js": {
-    "mtime": 1796087763.2159092,
-    "seen": 1796087992.3429725,
-    "ast_hash": "9fc37adf406ad92536a39e1c0eb738fc",
+    "mtime": 1796088051.8509915,
+    "seen": 1796088280.8269076,
+    "ast_hash": "1e6c06a86f888c569b3fe62dd2153122",
     "semantic_hash": ""
   },
   "vps/textos.js": {
@@ -182,15 +182,15 @@
     "semantic_hash": ""
   },
   "BITACORA.md": {
-    "mtime": 1796087763.2326653,
-    "seen": 1796087992.3430011,
-    "ast_hash": "24b78dcbb5bc7a634a3c3f1dbee8a254",
+    "mtime": 1796088051.8673294,
+    "seen": 1796088280.8269365,
+    "ast_hash": "0a60d04a4431946b50d26c7410bbacd0",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1794690976.1525729,
-    "seen": 1796084662.350934,
-    "ast_hash": "ace33e9530e09ce8553015fa967de78a",
+    "mtime": 1796088051.8658316,
+    "seen": 1796088280.8269403,
+    "ast_hash": "d2fb9404637645e12db64db62f43e79a",
     "semantic_hash": ""
   },
   "admin.html": {
@@ -218,15 +218,15 @@
     "semantic_hash": ""
   },
   "vps/LEEME.txt": {
-    "mtime": 1796087763.2331073,
-    "seen": 1796087992.3430407,
-    "ast_hash": "ab496f5e604f3ff910889e18f03c3b6c",
+    "mtime": 1796088051.8677628,
+    "seen": 1796088280.8269775,
+    "ast_hash": "44ea08b6a583c83863123f003eb36d40",
     "semantic_hash": ""
   },
   "vps/banco/reglas.js": {
-    "mtime": 1794665821.3972535,
-    "seen": 1796084662.3507974,
-    "ast_hash": "2594eced27bf9c3d37b7a3e03b95c886",
+    "mtime": 1796088037.3797894,
+    "seen": 1796088280.8268132,
+    "ast_hash": "d54683dd9b194b110090fa55fb77fe98",
     "semantic_hash": ""
   },
   "LEEME-REGLA-UNIVERSAL.txt": {

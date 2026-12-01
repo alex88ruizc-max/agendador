@@ -34,9 +34,26 @@ def resumen(salida):
     return '\n'.join(L[-12:]) or salida[-1500:]
 
 # ---------- Mary del agendador ----------
+# 🔢 3.75 · ORDEN DE ALEX (1-dic): «nunca se repite un número de versión». Cada zip queda anotado con su huella (sha256).
+#    Si llega un zip con un nombre YA instalado pero distinto por dentro, NO se instala: hay que pedirlo con un número nuevo.
+#    (El mismo zip exacto sí se puede volver a mandar.)
+def version_repetida(nombre, datos):
+    import hashlib
+    ruta = os.path.join(AQUI, 'datos', 'versiones-instaladas.json')
+    try: V = json.load(open(ruta))
+    except Exception: V = {}
+    h = hashlib.sha256(datos).hexdigest()
+    if V.get(nombre) and V[nombre] != h:
+        return '🚫 ' + nombre + ' YA se instaló antes con otro contenido. Los números de versión nunca se repiten: pídele a Claude el zip con un número nuevo. No instalé nada.'
+    V[nombre] = h
+    try: os.makedirs(os.path.dirname(ruta), exist_ok=True); json.dump(V, open(ruta, 'w'), indent=0)
+    except Exception: pass
+    return ''
 def instalar_mary(nombre, datos):
     try: zipfile.ZipFile(io.BytesIO(datos)).testzip()
     except Exception: return '❌ ' + nombre + ' no es un zip válido.'
+    rep = version_repetida(nombre, datos)
+    if rep: return rep
     ruta = os.path.join(AQUI, '.llegada.zip'); open(ruta, 'wb').write(datos)
     r = subprocess.run(['unzip', '-o', ruta, '-d', AQUI], capture_output=True, text=True)
     if r.returncode != 0: return '❌ No pude abrir ' + nombre
@@ -73,6 +90,8 @@ def banco_web(archivos):
         shutil.rmtree(d, ignore_errors=True)
 
 def subir_web(nombre, datos):
+    rep = version_repetida(nombre, datos)   # 3.75: tampoco se repite el número de la página
+    if rep: return rep
     if not GH_TOKEN: return '❌ Falta GH_TOKEN en ~/agendador/cartero.env (token de GitHub con permiso «Contents: read and write» solo para ' + GH_REPO + ').'
     try: z = zipfile.ZipFile(io.BytesIO(datos))
     except Exception: return '❌ ' + nombre + ' no es un zip válido.'

@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.74** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.75** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,13 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-01 · agendador-ia-3.75 · 🔢 los números de versión nunca se repiten
+- **Orden de Alex:** «estás repitiendo los números de las versiones, pon una orden que nunca se repita» (la 3.71 se mandó dos veces con distinto contenido).
+- **Regla** en `CLAUDE.md` (las dos copias): cada zip entregado lleva un número nuevo; corregir un zip ya mandado = subir el número.
+- **Banco (`reglas.js`):** falla si la versión no es la misma en `principal.js`, `gs/mary.gs` y `LEEME.txt`, o si esa versión tiene más de una entrada en esta bitácora.
+- **Cartero (`version_repetida`):** guarda la huella (sha256) de cada zip instalado en `datos/versiones-instaladas.json`. Si llega un zip con un nombre ya instalado y distinto por dentro, NO lo instala y avisa «pídele a Claude el zip con un número nuevo». El mismo zip exacto sí se puede reenviar. Vale para Mary y para la página. Empieza a cuidar desde la instalación siguiente a la 3.75 (la 3.75 la instala el cartero viejo).
+- Trae todo lo de la 3.74.
 
 ### 2026-12-01 · agendador-ia-3.74 · 📷 «¿Esta me la puedo hacer?» con una foto → al dueño
 - **Alex:** «Cuando una clienta manda una foto y pregunta "¿esta me la puedo hacer?", que se lo pase al dueño».

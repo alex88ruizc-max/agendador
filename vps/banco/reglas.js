@@ -99,3 +99,16 @@ test('3.60 · 📖 /epicmd solo MIRA: en ese código no hay nada que escriba, bo
   assert.match(repo, /\/agendador-/, 'la copia va a un repositorio del agendador'); assert.ok(!/epic-(channels|servidor)|\/agendador$/.test(repo));
   assert.match(bloque, /!= AQUI/, 'no mira dentro de ~/agendador');
 });
+
+// 🔢 3.75 · ORDEN DE ALEX (1-dic): «nunca se repite un número de versión»
+test('Versión: el mismo número en principal.js, mary.gs y LEEME, y una sola entrada de esa versión en la bitácora', { skip: !fs.existsSync(path.join(RAIZ, 'LEEME.txt')) && 'sin LEEME aquí' }, () => {
+  const v = (fs.readFileSync(path.join(RAIZ, 'principal.js'), 'utf8').match(/const VERSION = '(agendador-ia-[\d.]+)'/) || [])[1];
+  assert.ok(v, 'principal.js trae VERSION');
+  assert.match(fs.readFileSync(path.join(RAIZ, 'LEEME.txt'), 'utf8').split('\n')[0], new RegExp(v.replace(/\./g, '\\.') + '\\b'), 'LEEME.txt (línea 1) con la misma versión');
+  const gs = path.join(RAIZ, 'gs', 'mary.gs'); if (fs.existsSync(gs)) assert.ok(fs.readFileSync(gs, 'utf8').includes("MARY_VERSION = '" + v + "'"), 'mary.gs con la misma versión');
+  const bit = path.join(RAIZ, '..', 'BITACORA.md');
+  if (fs.existsSync(bit)) {
+    const n = fs.readFileSync(bit, 'utf8').split('\n').filter((l) => /^### /.test(l) && new RegExp('· ' + v.replace(/\./g, '\\.') + ' ·').test(l)).length;
+    assert.equal(n, 1, 'la versión ' + v + ' debe tener UNA sola entrada en la bitácora (' + n + '): si ya se entregó, súbele el número');
+  }
+});
