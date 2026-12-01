@@ -8,7 +8,12 @@
 'use strict';
 
 const MODELO = 'claude-haiku-5-5';   // 3.66: el mismo que Alex eligió en Epic (ESTADO 1288). IA_MODELO lo cambia.
-const ACCIONES = ['responder', 'agendar', 'cupos', 'cancelar', 'cambiar', 'dueno', 'nada'];
+// 🧠 3.71 · EL CEREBRO (copiado de Mary de Epic, cerebro 521, instalado allá el 30-nov): una IA que lee la libreta del cliente + la
+//    conversación + lo que el sistema le acaba de mostrar (la lista) + el catálogo, y ELIGE UNA ACCIÓN DE UNA LISTA CERRADA.
+//    «elegir» = tomó una opción de la lista escribiendo normal («bueno dale», «el miércoles», «no quiero press, otra cosa»).
+//    «reglas» = esto lo hace mejor el flujo de siempre. El CÓDIGO revisa cada acción (que la opción exista, que la fecha sea real…)
+//    y nunca aparta ni cancela sin un sí claro.
+const ACCIONES = ['responder', 'elegir', 'agendar', 'cupos', 'cancelar', 'cambiar', 'dueno', 'nada', 'reglas'];
 
 // Las reglas de trato: fijas (sin datos del negocio) para que se guarden en caché y cuesten menos.
 const REGLAS = `Eres el asistente virtual por WhatsApp de un negocio que atiende con cita (barbería, uñas, pestañas, spa, estética, consultorio…).
@@ -40,6 +45,19 @@ Lo que NO haces tú (lo hace el sistema con la acción):
   · Pregunta qué horas o cupos hay → "cupos".
   · Quiere cancelar su cita → "cancelar".   · Quiere mover su cita a otro día u hora → "cambiar".
 - Con "agendar", "cupos", "cancelar" o "cambiar" puedes escribir en "texto" una frase corta de puente (o dejarlo vacío): el sistema manda la lista justo después.
+  Llena lo que el cliente ya dijo: "servicio" (el nombre EXACTO de <negocio>), "fecha" (AAAA-MM-DD, calculada con <hoy>) y "hora" (HH:MM en 24 h).
+  «para el martes», «el miércoles», «mañana no tienes?» = "cupos" con esa "fecha". Si no dijo algo, déjalo vacío: nunca lo adivines.
+
+Cuando hay una <lista> abierta (lo que el sistema le acaba de mostrar):
+- Si el cliente, escribiendo normal, escogió una de esas opciones («bueno dale», «sí mija», «el de las 2», «el miércoles», «la segunda»), usa
+  la acción "elegir" con "opcion" = el id EXACTO de esa opción. Texto vacío.
+- «Sí» a «¿Lo apartas?» o a «¿Lo confirmo?» solo si de verdad está aceptando. «Si no, mejor la otra semana», «sí pero más tarde» NO es aceptar.
+- Si dice que no quiere lo que ve («no quiero press», «otra cosa»), elige la opción para volver o cambiar (ej. «Otra categoría», «Otra hora», «Otro día») si existe.
+- Si pregunta algo, responde la pregunta ("responder"): la lista sigue abierta y puede tocarla después.
+- Si lo que escribió es justo lo que la lista pide y el sistema lo entiende solo (un número, el título exacto), usa "reglas".
+
+Cuándo usar "reglas": un saludo solo, un número, el nombre exacto de una opción, o cuando no estás seguro de qué quiere. El sistema sigue con lo de siempre.
+Si el cliente cuenta algo personal (está enfermo, tuvo un problema, no pudo ir), primero una frase humana corta ("responder"); no le mandes menús.
 
 Siempre respondes llamando a la herramienta "responder", una sola vez.`;
 
@@ -50,17 +68,23 @@ const HERRAMIENTA = {
   input_schema: {
     type: 'object',
     properties: {
-      accion: { type: 'string', enum: ACCIONES, description: 'responder = solo contestar · agendar/cupos/cancelar/cambiar = el sistema sigue con su flujo · dueno = no sabes y lo pasas al negocio · nada = no hace falta contestar' },
+      accion: { type: 'string', enum: ACCIONES, description: 'responder = solo contestar · elegir = tomó una opción de la lista · agendar/cupos/cancelar/cambiar = el sistema sigue con su flujo · dueno = no sabes y lo pasas al negocio · nada = no hace falta contestar · reglas = que lo haga el flujo de siempre' },
       texto: { type: 'string', description: 'El mensaje para el cliente (vacío si la acción es nada).' },
-      pregunta_dueno: { type: 'string', description: 'Solo con accion=dueno: la pregunta del cliente, clara, para el dueño. Vacío en los demás casos.' }
+      pregunta_dueno: { type: 'string', description: 'Solo con accion=dueno: la pregunta del cliente, clara, para el dueño. Vacío en los demás casos.' },
+      opcion: { type: 'string', description: 'Solo con accion=elegir: el id exacto de la opción de la <lista>. Vacío en los demás casos.' },
+      servicio: { type: 'string', description: 'Con agendar/cupos: el nombre exacto del servicio que dijo (de <negocio>), o vacío.' },
+      fecha: { type: 'string', description: 'Con agendar/cupos: AAAA-MM-DD del día que dijo, o vacío.' },
+      hora: { type: 'string', description: 'Con agendar/cupos: HH:MM (24 h) de la hora que dijo, o vacío.' }
     },
-    required: ['accion', 'texto', 'pregunta_dueno'],
+    required: ['accion', 'texto', 'pregunta_dueno', 'opcion', 'servicio', 'fecha', 'hora'],
     additionalProperties: false
   }
 };
 
 const cop = (n) => '$' + Number(n || 0).toLocaleString('es-CO');
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function fechaLarga(f) { const [y, m, d] = String(f).split('-').map(Number); const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return 'Hoy es ' + ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][dow] + ' ' + d + ' de ' + MESES_L[m - 1] + ' de ' + y + ' (' + f + ').'; }
 const limpia = (t, n) => String(t == null ? '' : t).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 300);
 
 // Lo que el dueño puso en el panel, en texto corto. Solo datos que la app tiene: nada inventado.
@@ -89,9 +113,12 @@ function contextoNegocio(D) {
   if (saber) L.push('Lo que el dueño quiere que sepas (manda sobre todo lo demás):\n' + saber);
   return L.join('\n');
 }
+// 🗒️ 3.71 · la LIBRETA del cliente (copiada del «historial por cliente» de Epic): quién es, cuántas veces ha venido, lo de siempre y sus citas.
 function contextoCliente(cl) {
   const L = [];
   if (cl.nombre) L.push('Nombre: ' + limpia(cl.nombre, 60));
+  if (cl.visitas) L.push('Ha agendado ' + Number(cl.visitas) + ' vez/veces con nosotros.');
+  if (cl.habitual) L.push('Lo de siempre: ' + limpia(cl.habitual, 120));
   (cl.citas || []).slice(0, 3).forEach((x) => L.push('Tiene cita: ' + limpia(x.dia, 30) + ' a las ' + limpia(x.hora, 20) + ' · ' + limpia(x.servicio, 80) + (x.con ? ' con ' + limpia(x.con, 40) : '') + (x.status === 'pending_payment' ? ' (falta el abono)' : '')));
   if (!L.length) L.push('Cliente sin citas activas.');
   return L.join('\n');
@@ -104,11 +131,15 @@ function crear(o) {
   const sdk = () => { if (!cliente) { const m = require('@anthropic-ai/sdk'); const A = m.default || m.Anthropic || m; cliente = new A({ apiKey: o.clave, maxRetries: 1, timeout: 25000 }); } return cliente; };
 
   // historial: [{ yo: bool, t: 'texto' }] (lo último que se habló, viejo → nuevo). mensaje: lo que acaba de escribir.
-  async function pensar({ negocio, clienteInfo, historial, mensaje }) {
+  // flujo (3.71): { pregunta, opciones: [{ id, titulo }] } = la lista que el sistema le acaba de mostrar. hoy: '2026-11-30'
+  async function pensar({ negocio, clienteInfo, historial, mensaje, flujo, hoy }) {
     const msgs = [];
     (historial || []).slice(-8).forEach((h) => { const role = h.yo ? 'assistant' : 'user', t = limpia(h.t, 600); if (!t) return; if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + t; else msgs.push({ role, content: t }); });
     if (msgs.length && msgs[0].role === 'assistant') msgs.shift();
-    const nuevo = '<cliente>\n' + contextoCliente(clienteInfo || {}) + '\n</cliente>\n\nMensaje del cliente: ' + limpia(mensaje, 1200);
+    const ops = ((flujo && flujo.opciones) || []).slice(0, 20).map((x) => '- ' + limpia(x.id, 60) + ' → ' + limpia(x.titulo, 60));
+    const nuevo = (hoy ? '<hoy>' + fechaLarga(hoy) + '</hoy>\n' : '') + '<cliente>\n' + contextoCliente(clienteInfo || {}) + '\n</cliente>\n'
+      + (ops.length ? '<lista>\nEl sistema le acaba de preguntar: «' + limpia(flujo.pregunta || '', 300) + '»\nOpciones (id → título):\n' + ops.join('\n') + '\n</lista>\n' : '')
+      + '\nMensaje del cliente: ' + limpia(mensaje, 1200);
     if (msgs.length && msgs[msgs.length - 1].role === 'user') msgs[msgs.length - 1].content += '\n\n' + nuevo; else msgs.push({ role: 'user', content: nuevo });
     const pedido = {
       model: modelo, max_tokens: 900,   // 3.70: respuestas cortas = gasto mínimo (la herramienta trae 1–3 frases)
@@ -132,9 +163,12 @@ function crear(o) {
     if (!x || ACCIONES.indexOf(x.accion) < 0) return { ok: false, motivo: 'acción desconocida', gasto };
     const texto = String(x.texto || '').trim().slice(0, 700);
     if (x.accion === 'responder' && !texto) return { ok: false, motivo: 'sin texto', gasto };
-    return { ok: true, accion: x.accion, texto, preguntaDueno: String(x.pregunta_dueno || '').trim().slice(0, 400), gasto };
+    const f = String(x.fecha || '').trim(), h = String(x.hora || '').trim();
+    return { ok: true, accion: x.accion, texto, preguntaDueno: String(x.pregunta_dueno || '').trim().slice(0, 400), gasto,
+      opcion: String(x.opcion || '').trim().slice(0, 80), servicio: String(x.servicio || '').trim().slice(0, 80),
+      fecha: /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '', hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : '' };
   }
   return { pensar };
 }
 
-module.exports = { crear, contextoNegocio, contextoCliente, REGLAS, HERRAMIENTA, ACCIONES, MODELO };
+module.exports = { crear, contextoNegocio, contextoCliente, fechaLarga, REGLAS, HERRAMIENTA, ACCIONES, MODELO };

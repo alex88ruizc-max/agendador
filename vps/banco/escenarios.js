@@ -1600,12 +1600,12 @@ test('3.66 · 🧪 Sombra sobre TODOS los mensajes (copiado del informe de Mary,
   await new Promise((ok) => setTimeout(ok, 30));
   assert.ok(ultimo().lista, 'el cliente recibe lo de siempre (la lista)');
   assert.equal(F.pedidos.length, 1, 'la IA también lo leyó');
-  assert.ok(B.ultimos.some((x) => /🧪 sombra · regla: agendar · IA: agendar ✓/.test(x.que)), 'regla e IA de acuerdo');
+  assert.ok(B.ultimos.some((x) => /🧪 sombra · regla: agendar · cerebro: agendar ✓/.test(x.que)), 'regla e IA de acuerdo');
   assert.equal(B.IA_USO.comp.iguales >= 1, true);
-  // en modo activo NO corre la sombra (no se paga dos veces)
+  // en modo activo NO corre la sombra (no se paga dos veces): una sola llamada, la del cerebro (3.71)
   const G = mundoIA('activo', { accion: 'agendar', texto: '' }); B.IA_USO.comp = null;
   await llega(wahaMsg(CLIENTE, 'quiero agendar una cita')); await new Promise((ok) => setTimeout(ok, 30));
-  assert.equal(G.pedidos.length, 0);
+  assert.equal(G.pedidos.length, 1); assert.ok(!B.ultimos.some((x) => /🧪 sombra/.test(x.que)));
   P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
 });
 
@@ -1651,11 +1651,11 @@ test('3.69 · 🎓 Caso real: «ok» en medio de las listas no repite la lista n
   assert.equal(W.enviados.length, n);
 });
 test('3.69 · 🎓 Caso real: «Y q trae ? El paquete ya q por el precio q tienes ??» en medio de las listas → con la IA activa la responde la IA (antes «No te entendí»)', async () => {
-  const F = mundoIA('activo', { accion: 'responder', texto: 'El paquete trae limpieza facial y masaje 😊 ¿Te aparto una hora?' });
+  const F = mundoIA('activo', (x) => x.mensaje === 'quiero agendar' ? { accion: 'reglas', texto: '' } : { accion: 'responder', texto: 'El paquete trae limpieza facial y masaje 😊 ¿Te aparto una hora?' });
   await llega(wahaMsg(CLIENTE, 'quiero agendar')); assert.ok(ultimo().lista);
   await new Promise((ok) => setTimeout(ok, 3100));   // una persona tarda más de 3 s en escribir eso (el freno antirrobot pausa lo largo y muy rápido)
   await llega(wahaMsg(CLIENTE, 'Y q trae ? El paquete ya q por el precio q tienes ??'));
-  assert.equal(F.pedidos.length, 1, 'la IA la leyó'); assert.match(ultimo().texto, /El paquete trae/); assert.ok(!W.enviados.some((x) => /No te entendí/.test(x.texto)));
+  assert.equal(F.pedidos.length, 2, 'el cerebro leyó los dos mensajes'); assert.match(ultimo().texto, /El paquete trae/); assert.ok(!W.enviados.some((x) => /No te entendí/.test(x.texto)));
   // sin IA, como antes (lo de siempre): no se queda mudo
   mundoNuevo(); await llega(wahaMsg(CLIENTE, 'quiero agendar')); await new Promise((ok) => setTimeout(ok, 3100));
   await llega(wahaMsg(CLIENTE, 'Y q trae ? El paquete ya q por el precio q tienes ??')); assert.ok(W.enviados.length >= 2);
@@ -1665,4 +1665,88 @@ test('3.69 · 🎓 Privacidad: los apodos después de un saludo («Hola Margui»
   assert.equal(B.anonimizar('Hola maryi como estás? Todavía tienes cupo para la promo', []), 'Hola «Nombre» como estás? Todavía tienes cupo para la promo');
   assert.equal(B.anonimizar('Hola Margui cm vas mami necesito unos masajes', []), 'Hola «Nombre» cm vas mami necesito unos masajes');
   assert.equal(B.anonimizar('hola, buenas tardes, ¿tienes cupo?', []), 'hola, buenas tardes, ¿tienes cupo?', 'no borra palabras comunes');
+});
+
+// ---------- 🧠 3.71 · EL CEREBRO (copiado de Mary de Epic, cerebro 521): la IA lee primero, elige UNA acción de una lista cerrada y el código la revisa ----------
+function mundoCerebro(r) {   // el mundo de siempre (cupos del banco) + el cerebro falso
+  mundoNuevo(); P.CFG.ia = { clave: 'sk-ant-prueba', modo: 'activo', modelo: '', topeDia: 150, topeChat: 20 };
+  const F = iaFalsa(r); B.ponerIA(F); Object.assign(B.IA_USO, { fecha: '', neg: {}, chat: {} }); return F;
+}
+const ofertaHoy3 = async () => { await llega(wahaMsg(CLIENTE, 'tienes cupo para hoy a las 3?')); assert.deepEqual(ids(ultimo()), ['ap:si', 'ap:otra']); await new Promise((ok) => setTimeout(ok, 5)); };
+test('3.71 · 🛡️ Caso real (30-nov): «Si no mejor la otra semana» YA NO aparta la cita (sin IA, solo reglas)', async () => {
+  mundoNuevo(); const cl = B.ASIS.cliente('lina-spa:' + CLIENTE); cl.nombre = 'Camila'; cl.correo = ''; cl.combos = { 'e1|Lina': { n: 4, ids: ['e1'], staffId: 's1', servicio: 'Cejas', con: 'Lina' } };
+  await ofertaHoy3();
+  await llega(wahaMsg(CLIENTE, 'Si no mejor la otra semana'));
+  assert.ok(!W.gas.includes('crear'), 'no se creó ninguna cita'); assert.ok(!W.enviados.some((x) => /Te aparté|Cita confirmada/.test(x.texto || '')));
+  await llega(wahaMsg(CLIENTE, 'si')); assert.ok(W.gas.includes('crear'), 'un «si» limpio sí aparta (como siempre)');
+});
+test('3.71 · 🧠 Cerebro: recibe la libreta del cliente, la lista abierta (ids) y la fecha de hoy', async () => {
+  const F = mundoCerebro((x) => x.mensaje === 'Bueno dale' ? { accion: 'elegir', opcion: 'ap:si', texto: '' } : { accion: 'reglas', texto: '' });
+  const cl = B.ASIS.cliente('lina-spa:' + CLIENTE); cl.nombre = 'Camila'; cl.correo = ''; cl.visitas = 4; cl.combos = { 'c1|Lina': { n: 4, ids: ['c1'], staffId: 's1', servicio: 'Corte clásico', con: 'Lina' } };
+  await ofertaHoy3();
+  await llega(wahaMsg(CLIENTE, 'Bueno dale'));
+  const x = F.pedidos[F.pedidos.length - 1];
+  assert.equal(x.hoy, HOY); assert.deepEqual(x.flujo.opciones.map((o) => o.id), ['ap:si', 'ap:otra']); assert.match(x.flujo.pregunta, /Lo vas a apartar/);
+  assert.equal(x.clienteInfo.nombre, 'Camila'); assert.equal(x.clienteInfo.visitas, 4); assert.match(x.clienteInfo.habitual, /Corte clásico con Lina/);
+  assert.ok(W.gas.includes('crear'), '«Bueno dale» = sí, apártalo (antes: «No te entendí 🙈»)'); assert.ok(!W.enviados.some((y) => /No te entendí/.test(y.texto || '')));
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 El código verifica: aunque el cerebro diga «apártalo», si el mensaje trae «no / mejor / pero» NO se aparta', async () => {
+  mundoCerebro((x) => /otra semana/.test(x.mensaje) ? { accion: 'elegir', opcion: 'ap:si', texto: '' } : { accion: 'reglas', texto: '' });
+  const cl = B.ASIS.cliente('lina-spa:' + CLIENTE); cl.nombre = 'Camila'; cl.combos = { 'e1|Lina': { n: 4, ids: ['e1'], staffId: 's1', servicio: 'Cejas', con: 'Lina' } };
+  await ofertaHoy3();
+  await llega(wahaMsg(CLIENTE, 'Si no mejor la otra semana'));
+  assert.ok(!W.gas.includes('crear')); assert.ok(B.ultimos.some((y) => /mensaje dice no\/mejor\/pero: no lo hago/.test(y.que)));
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 El código verifica: una opción que no está en la lista no se hace (siguen las reglas)', async () => {
+  mundoCerebro((x) => x.mensaje === 'esa misma' ? { accion: 'elegir', opcion: 'ok:si', texto: '' } : { accion: 'reglas', texto: '' });
+  await ofertaHoy3(); await llega(wahaMsg(CLIENTE, 'esa misma'));
+  assert.ok(!W.gas.includes('crear')); assert.ok(B.ultimos.some((y) => /no está en la lista/.test(y.que)));
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 Caso real: «Y para el día martes puedes manita» → los cupos de ESE día (antes: el menú de bienvenida)', async () => {
+  mundoCerebro({ accion: 'cupos', fecha: masDias(2), texto: '' });
+  await llega(wahaMsg(CLIENTE, 'Y para el día martes puedes manita'));
+  assert.ok(ultimo().lista); assert.match(ultimo().texto, /Estos son los cupos del pasado/i); assert.deepEqual(ids(ultimo()).slice(0, 2), ['hc:10:00', 'hc:11:00']);
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 Agendar con día y hora → la oferta con «¿Lo apartas?» (el cerebro nunca aparta solo)', async () => {
+  mundoCerebro({ accion: 'agendar', fecha: HOY, hora: '15:00', servicio: '', texto: '' });
+  await llega(wahaMsg(CLIENTE, 'me puedes atender hoy tipo 3 de la tarde porfa'));
+  assert.deepEqual(ids(ultimo()), ['ap:si', 'ap:otra']); assert.ok(!W.gas.includes('crear'));
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 Una fecha inventada o pasada no se usa (el código revisa)', async () => {
+  mundoCerebro({ accion: 'cupos', fecha: '2020-01-01', texto: '' });
+  await llega(wahaMsg(CLIENTE, 'qué tienes por ahí'));
+  assert.ok(ultimo().lista); assert.match(ultimo().texto, /cupos de hoy/);
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 Cancelar: el cerebro NUNCA cancela de una; sale «¿Deseas cancelarla o reagendarla?»', async () => {
+  mundoCerebro({ accion: 'cancelar', texto: '' });
+  W.citas[CLIENTE] = [{ code: 'R-AAA111', dia: 'Mañana', hora: '9:00 a. m.', servicio: 'Corte clásico', con: 'Lina', status: 'confirmed', link: NEGOCIO.link }];
+  await llega(wahaMsg(CLIENTE, 'ya no voy a poder ir esta semana'));
+  assert.ok(!W.gas.includes('cancelar'), 'no canceló'); assert.match(ultimo().texto || '', /cancelarla\* o \*reagendarla/);
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 Caso real: algo personal («no pude ir porque estuve enferma») → una frase humana, sin menú', async () => {
+  mundoCerebro({ accion: 'responder', texto: 'Ay, qué pena, que te mejores pronto 🙏 Cuando estés bien me escribes y te busco un espacio.' });
+  await llega(wahaMsg(CLIENTE, 'no he podido ir porque estuve enferma, apenas me mejore te escribo'));
+  assert.equal(W.enviados.length, 1); assert.match(ultimo().texto, /que te mejores/); assert.ok(!ultimo().lista);
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 No gasta: toques de lista, números y el título exacto de una opción van directo a las reglas', async () => {
+  const F = mundoCerebro({ accion: 'reglas', texto: '' });
+  await llega(wahaMsg(CLIENTE, 'quiero agendar')); const n = F.pedidos.length;
+  await llega(toca('cat:0')); await new Promise((ok) => setTimeout(ok, 5));
+  await llega(wahaMsg(CLIENTE, '1'));
+  assert.equal(F.pedidos.length, n, 'ni el toque ni el número llaman a la IA');
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.71 · 🧠 Si el cerebro falla, las reglas atienden igual', async () => {
+  mundoCerebro(new Error('se cayó'));
+  await ofertaHoy3(); await llega(wahaMsg(CLIENTE, 'si'));
+  assert.ok(W.gas.includes('crear') || ids(ultimo()).length, 'siguió el flujo de siempre');
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
 });

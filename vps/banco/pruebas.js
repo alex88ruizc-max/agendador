@@ -895,3 +895,38 @@ test('2026-11-28d · 🧾 «Crea tu agenda» nuevo: frase grande, 3 beneficios d
   assert.match(f, /BEN\[T_PLAN\]/, 'los beneficios cambian con el plan elegido'); assert.match(f, /Crear mi agenda gratis/); assert.match(f, /"Seguir con " \+ esc\(P\[T_PLAN\]\.name\)/);
   assert.match(f, /Ver todo lo que incluye cada plan/);
 });
+
+test('3.71 · 💬 Los cariños no son parte del nombre y un «sí» con «no / mejor / pero» no es aceptar', () => {
+  const A = require('../asistente');
+  assert.equal(A.sinCarino('Yeraldin Rangel mi reina'), 'Yeraldin Rangel'); assert.equal(A.sinCarino('Camila gracias!'), 'Camila'); assert.equal(A.sinCarino('Bella Ruiz'), 'Bella Ruiz');
+  for (const t of ['si no mejor la otra semana', 'si pero mas tarde', 'si, mejor el lunes', 'si no puedo hoy']) assert.equal(A.esSi(t), false, t);
+  for (const t of ['si', 'si mija', 'dale', 'listo', 'ok gracias', 'claro que si']) assert.equal(A.esSi(t), true, t);
+});
+test('3.71 · 🧠 El cerebro: la herramienta trae la lista cerrada de acciones y los datos (opción, servicio, fecha, hora)', () => {
+  const IA = require('../ia');
+  assert.deepEqual(IA.ACCIONES, ['responder', 'elegir', 'agendar', 'cupos', 'cancelar', 'cambiar', 'dueno', 'nada', 'reglas']);
+  assert.deepEqual(IA.HERRAMIENTA.input_schema.required, ['accion', 'texto', 'pregunta_dueno', 'opcion', 'servicio', 'fecha', 'hora']);
+  assert.equal(IA.fechaLarga('2026-12-01'), 'Hoy es martes 1 de diciembre de 2026 (2026-12-01).');
+  assert.match(IA.contextoCliente({ nombre: 'Ana', visitas: 3, habitual: 'Uñas press on (3 veces)' }), /Ha agendado 3.*\nLo de siempre: Uñas press on/);
+});
+test('3.71 · 🧠 El cerebro limpia lo que devuelve la IA (fecha u hora mal escritas no pasan)', async () => {
+  const IA = require('../ia');
+  const falso = { messages: { create: async () => ({ stop_reason: 'tool_use', usage: {}, content: [{ type: 'tool_use', name: 'responder', input: { accion: 'cupos', texto: '', pregunta_dueno: '', opcion: '', servicio: 'Uñas', fecha: 'el martes', hora: '25:99' } }] }) } };
+  const r = await IA.crear({ cliente: falso }).pensar({ negocio: {}, clienteInfo: {}, historial: [], mensaje: 'y el martes?', hoy: '2026-12-01', flujo: { pregunta: '¿Qué día?', opciones: [{ id: 'dia:2026-12-02', titulo: 'Miércoles' }] } });
+  assert.equal(r.accion, 'cupos'); assert.equal(r.fecha, ''); assert.equal(r.hora, ''); assert.equal(r.servicio, 'Uñas');
+});
+
+test('3.71 · 🎓 El examen del cerebro: casos reales bien armados y la calificación no deja pasar lo prohibido', () => {
+  const E = require('./examen');
+  assert.ok(E.CASOS.length >= 15);
+  for (const c of E.CASOS) {
+    assert.ok(c.id && c.mensaje && c.ok.length, c.id);
+    for (const x of c.ok.concat(c.nunca || [])) { if (x.startsWith('elegir:')) assert.ok(c.lista && c.lista.opciones.some((o) => o.id === x.slice(7)), c.id + ': la opción existe'); else assert.ok(require('../ia').ACCIONES.includes(x), c.id + ': ' + x); }
+    assert.ok(!/\b3\d{9}\b|@/.test(c.mensaje), c.id + ': sin números ni correos');
+  }
+  const e8 = E.CASOS.find((c) => c.id === 'E08');
+  assert.equal(E.calificar(e8, { ok: true, accion: 'elegir', opcion: 'ap:si' }, '2026-12-01').nota, 0, '«Si no mejor la otra semana» NUNCA aparta');
+  assert.equal(E.calificar(E.CASOS[0], { ok: true, accion: 'cupos', fecha: '2026-12-08' }, '2026-12-01').nota, 1, 'el martes que viene también vale');
+  assert.equal(E.calificar(E.CASOS[0], { ok: true, accion: 'cupos', fecha: '2026-12-01' }, '2026-12-01').nota, 1);
+  assert.equal(E.calificar(E.CASOS[0], { ok: true, accion: 'cupos', fecha: '2026-12-03' }, '2026-12-01').nota, 0.5, 'fecha mal = media nota');
+});

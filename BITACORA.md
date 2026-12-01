@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-11-13** · Mary **agendador-ia-3.70** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.71** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,21 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-01 · agendador-ia-3.71 · 🧠 EL CEREBRO (copiado de Mary de Epic) + examen con casos reales
+- **Alex:** «Cópiate de Epic hoy, instaló el cerebro». Leído en la copia de Epic (ESTADO 1796–1908, CLAUDE 106–135): cerebro 521, encendido allá el 30-nov 6:11 p. m. para preguntas y ventas. Idea: una IA con libreta del cliente + conversación + reglas + catálogo que **elige una acción de una lista cerrada**; **el código verifica**; corre callado primero y se enciende con su interruptor; antes de encender, un **examen fijo con chats reales**.
+- **Lo que se copió (con código propio):**
+  - `ia.js`: acciones cerradas `responder · elegir · agendar · cupos · cancelar · cambiar · dueno · nada · reglas`, con los datos `opcion`, `servicio`, `fecha` (AAAA-MM-DD) y `hora` (HH:MM). Recibe la fecha de hoy, la **libreta del cliente** (nombre, veces que ha venido, lo de siempre, sus citas) y la **lista que tiene abierta** (ids y títulos). Lo que devuelve se limpia (fecha u hora mal escritas no pasan).
+  - `principal.js` · `cerebro()`: con `/ia activo`, cada mensaje ESCRITO lo lee primero el cerebro. No gasta en toques de lista, números, el título exacto de una opción, ni «hola» / «ok» sin lista abierta. Si falla, dice «reglas» o se acaba el tope del día, atienden las reglas como siempre.
+  - **El código verifica:** la opción tiene que estar en la lista; la fecha tiene que ser de hoy a 60 días; el servicio tiene que existir. Apartar, confirmar o cancelar por «elegir» se frena si el mensaje trae «no / mejor / pero / otra semana». «Cancelar» nunca cancela de una: sale «¿Deseas cancelarla o reagendarla?». Agendar con día y hora sale como oferta con «¿Lo apartas?».
+  - En **sombra** (como está hoy) la IA ve lo mismo que vería el cerebro (libreta, lista abierta, fecha) y `/registro` dice «regla: … · cerebro: …».
+  - `/salud` e `/ia` cuentan lo que hizo el cerebro hoy.
+- **Arreglos de reglas (casos reales del 28 al 30-nov, sin IA):**
+  - «**Si no** mejor la otra semana» se tomaba como «sí, apártalo» y le apartó el sábado 8 a. m. → `esSi` ya no acepta un sí seguido de no / mejor / pero / sino ni que hable de otro día.
+  - «Yeraldin Rangel **mi reina**» quedaba como nombre «… Mi» y la saludaba «Hola Mi» → `sinCarino` quita los cariños del nombre («mi reina», «mija», «mi amor», «gracias»…); la primera palabra se respeta («Bella Ruiz»).
+- **🎓 Examen del cerebro** (`vps/banco/examen.js` + `banco/examen/casos.jsonl`): 18 casos reales anonimizados con la acción correcta (y las prohibidas: «Si no mejor la otra semana» NUNCA aparta). En el cartero: **`/ia examen`** corre el cerebro de verdad en `agendador-ia` y da la nota (meta: 85/100 para pasar a `/ia activo`). Cuesta menos de 1 centavo de dólar.
+- **Pendiente sin verificar:** a una clienta se le canceló una cita después de «Ok gracias» (30-nov). Falta mirar `/registro` del VPS: los casos guardados no alcanzan para saber la causa.
+- Banco: 15 pruebas nuevas (escenarios del cerebro con IA falsa, `esSi`, `sinCarino`, herramienta, examen). Total 237 normal y también «como VPS» (sin fallas).
 
 ### 2026-11-28 · página 2026-11-28d · 🧾 «Crea tu agenda» con estilo de pantalla de pago (en blanco)
 - **Alex** mandó una pantalla de pago de otra app como ejemplo; se le mostró la muestra en blanco y dijo «sí».

@@ -446,7 +446,7 @@ def reiniciar_ia():
     return '⚠️ Reinicié, pero aún no responde. Mira /estado en un minuto.'
 MODOS = {'prueba': '🧪 PRUEBA: solo responde a tus números de prueba', 'todos': '✅ TODOS: atiende a todos los clientes', 'apagado': '⏸️ APAGADO: no responde, no lee correos, no publica'}
 # 🤖 3.65 · /ia — respuestas inteligentes con Claude. La llave se guarda en agendador-ia.env y el mensaje con la llave se BORRA del chat.
-IA_MODOS = {'sombra': '🧪 prueba (piensa y lo anota en /registro, pero NO le escribe al cliente)', 'activo': '✅ activa (le responde a los clientes)', 'apagado': '⏸ apagada'}
+IA_MODOS = {'sombra': '🧪 prueba (piensa y lo anota en /registro, pero NO le escribe al cliente)', 'activo': '🧠 cerebro activo (lee primero cada mensaje escrito y le responde a los clientes)', 'apagado': '⏸ apagada'}
 def cmd_ia(m):
     crudo = (m.get('text') or '').strip(); p = crudo.split()
     if len(p) >= 3 and p[1].lower() == 'clave':
@@ -457,6 +457,14 @@ def cmd_ia(m):
         env_poner('ANTHROPIC_API_KEY', llave)
         if not env_valor('IA_MODO'): env_poner('IA_MODO', 'sombra')
         return '🔐 Llave guardada (y borré tu mensaje del chat). Arranca en ' + IA_MODOS[env_valor('IA_MODO') or 'sombra'] + '.\n' + reiniciar_ia()
+    if len(p) >= 2 and p[1].lower() == 'examen':   # 🎓 3.71: el examen del cerebro (casos reales; solo en NUESTRO contenedor)
+        if not env_valor('ANTHROPIC_API_KEY'): return '❌ Primero guarda la llave: /ia clave sk-ant-…'
+        try:
+            r = subprocess.run(['sudo', 'docker', 'exec', 'agendador-ia', 'node', 'banco/examen.js'], capture_output=True, text=True, timeout=300)
+            out = (r.stdout or '') + (r.stderr or '')
+        except Exception as e:
+            out = '❌ No pude correr el examen: ' + str(e)[:200]
+        return ('🎓 Examen del cerebro\n\n' + out.strip())[-3800:]
     if len(p) >= 2 and p[1].lower() in IA_MODOS:
         if not env_valor('ANTHROPIC_API_KEY'): return '❌ Primero guarda la llave: /ia clave sk-ant-…'
         env_poner('IA_MODO', p[1].lower())
@@ -464,7 +472,7 @@ def cmd_ia(m):
     modo = env_valor('IA_MODO') or 'sombra'
     return ('🤖 Respuestas inteligentes (Claude)\nLlave: ' + ('✅ guardada' if env_valor('ANTHROPIC_API_KEY') else '❌ falta') + '\nModo: ' + IA_MODOS.get(modo, modo) +
             '\nHoy: ' + curl('/salud').split('"ia":"')[-1].split('"')[0] +
-            '\n\nComandos:\n/ia clave sk-ant-…  (la guardo y borro tu mensaje)\n/ia sombra  (prueba: solo mira)\n/ia activo  (responde a los clientes)\n/ia apagado')
+            '\n\nComandos:\n/ia clave sk-ant-…  (la guardo y borro tu mensaje)\n/ia examen  (🎓 la nota del cerebro con casos reales, cuesta menos de 1 centavo)\n/ia sombra  (prueba: solo mira)\n/ia activo  (🧠 el cerebro atiende a los clientes)\n/ia apagado')
 def cmd_modo(texto):
     p = texto.split()
     actual = env_valor('MARY_MODO') or 'prueba'

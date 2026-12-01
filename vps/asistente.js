@@ -81,6 +81,14 @@ function horaPedida(texto) {
   return null;
 }
 
+// 💬 3.71 · caso real (30-nov): «Yeraldin Rangel mi reina» quedó guardado como «Yeraldin Rangel Mi» y la saludó «Hola Mi 👋».
+//    Los cariños («mi reina», «mija», «mi amor», «bella», «gracias»…) no son parte del nombre.
+const CARINO = /(^|\s)(mi\s+)?(reina|rey|amor|vida|cielo|corazon|corazón|mija|mijo|mami|mamita|papi|papito|bella|linda|hermosa|preciosa|querida|querido|nena|bebe|bebé|muñeca|princesa|gracias|porfa|por favor)(?=\s|$|[!.,])/gi;
+function sinCarino(t) {   // la primera palabra se respeta («Bella Ruiz» es un nombre)
+  const x = String(t || '').replace(/[!.,]+/g, ' ').replace(/\s+/g, ' ').trim(), i = x.indexOf(' ');
+  return i < 0 ? x : (x.slice(0, i) + ' ' + x.slice(i + 1).replace(CARINO, ' ')).replace(/\s+(mi|y)$/i, '').replace(/\s+/g, ' ').trim();
+}
+
 // ---------- ¿qué quiere? ----------
 const QUIERE_CUPOS = /cupo|disponib|espacio|\bhay (hora|turno|citas?|agenda)\b|tiene[ns]? (hora|turno|espacio|agenda|algo)|horario libre|(a )?que horas? (hay|tiene|tienen|quedan)|que (dias|dia) (hay|tienen)|quedan? (horas|turnos)/;
 const QUIERE_AGENDAR = /agend|reserv|apart(ar|o|e)\b|separ(ar|o) (una |un )?(cita|hora|cupo|turno)|(quiero|quisiera|necesito|me gustaria|puedo|deseo|pedir|sacar|hacer)( una| un)? (cita|turno|hora)\b|nueva cita|otra cita|\b(quiero|quisiera|necesito)\b.*\b(corte|cortar|motilar|motilada|barba|unas|cejas|pestanas|manicure|pedicure|depil|masaje|tinte|cepillado|peinado|maquillaje)/;
@@ -97,6 +105,10 @@ function esAcuse(texto) {
 const SALUDO = /^(hola+|holi|ola|buenas|buenos dias|buenas tardes|buenas noches|buen dia|hey|saludos|que tal)\b/;
 const SALIR = /^(cancelar|salir|menu|inicio|empezar de nuevo|volver a empezar|dejalo asi|olvidalo)$/;
 const SI = /^(si+|claro|dale|listo|ok|okey|okay|confirmo|confirmar|confirmado|de una|correcto|perfecto|va|hagale|hagamosle|asi esta bien|esta bien)\b/;
+// 🛡️ 3.71 · caso real (30-nov): «Si no mejor la otra semana» se tomó como «sí, apártalo» y le apartó el sábado 8 a. m.
+//    Un «sí» seguido de no / mejor / pero / sino, o que habla de otro día, NO es aceptar.
+const NIEGA = /^\S+[ ,.]+(no|mejor|pero|sino|aunque|despues|luego|ya no)\b|\b(otra semana|otro dia|no puedo|mejor no|no me sirve|no me queda)\b/;
+const esSi = (t) => SI.test(t) && !NIEGA.test(t);
 const NO = /^(no+|nop|nel|no gracias|mejor no|ninguno|ninguna|ahora no)\b/;
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 
@@ -413,7 +425,7 @@ function crear(dep) {
       const b = cfg(neg, cat);
       if (QUIERE_CANCELAR.test(t) && b.cambios) return cancelarCita(neg, c, conv.cita);
       if (QUIERE_MODIFICAR.test(t) && b.cambios) return modificarCita(neg, c, conv.cita);
-      if (SI.test(t) || /\b(voy|ahi estare|alla estare|confirm|asisto|llego)\b/.test(t)) {
+      if (esSi(t) || /\b(voy|ahi estare|alla estare|confirm|asisto|llego)\b/.test(t)) {
         fin(c.k);
         const r = await dep.gas(neg, 'asistencia', { code: conv.cita.code, phone: c.tel });
         dep.anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: r.ok ? 'confirmó que viene ' + conv.cita.code : 'confirmar: ' + r.motivo });
@@ -424,7 +436,7 @@ function crear(dep) {
     }
     if (conv.paso === 'retomar') {   // 3.33: «¿Seguimos con tu cita?» → seguir donde quedó / ya no
       const antes = conv.pasoAntes;
-      if (c.rowId === 'ret:si' || (!c.rowId && (SI.test(t) || /^seguir|sigamos|seguimos|otro dia/.test(t)))) {
+      if (c.rowId === 'ret:si' || (!c.rowId && (esSi(t) || /^seguir|sigamos|seguimos|otro dia/.test(t)))) {
         conv.paso = antes; conv.opciones = conv.opcionesAntes; delete conv.pasoAntes; delete conv.opcionesAntes;
         if (conv.otroDia || await diaAcabado(neg, conv)) {   // 3.36: ese día ya se acabó → otro día (sin hoy), con el servicio que ya eligió
           delete conv.otroDia; delete conv.date; delete conv.time; delete conv.dia;
@@ -437,7 +449,7 @@ function crear(dep) {
       conv.paso = antes; conv.opciones = conv.opcionesAntes; delete conv.pasoAntes; delete conv.opcionesAntes;   // respondió directo lo que faltaba (el día, la hora…)
     }
     if (conv.paso === 'volver') {   // 3.32: respuesta al recordatorio de servicio
-      if (c.rowId === 'vol:si' || (!c.rowId && (SI.test(t) || /lo mismo|lo de siempre|igual/.test(t)))) { delete conv.paso; conv.comoSiempre = true; return pasoDia(neg, c, conv, '👌 ¡Listo! '); }
+      if (c.rowId === 'vol:si' || (!c.rowId && (esSi(t) || /lo mismo|lo de siempre|igual/.test(t)))) { delete conv.paso; conv.comoSiempre = true; return pasoDia(neg, c, conv, '👌 ¡Listo! '); }
       if (c.rowId === 'vol:otro' || (!c.rowId && /otro|otra cosa|cambiar|diferente/.test(t))) { conv.ids = []; delete conv.staffId; delete conv.paso; return pasoCategoria(neg, c, conv); }
       if (c.rowId === 'vol:no' || (!c.rowId && NO.test(t))) { fin(c.k); return dep.texto(neg, c.tel, '👌 Listo, aquí estamos cuando quieras. ¡Feliz día!'); }
       fin(c.k); return null;   // habló de otra cosa: se atiende como mensaje normal
@@ -447,14 +459,14 @@ function crear(dep) {
       if (c.rowId === 'otra:cambiar' || (!c.rowId && QUIERE_MODIFICAR.test(t))) return modificarCita(neg, c, ya);
       if (c.rowId === 'otra:cancelar' || (!c.rowId && QUIERE_CANCELAR.test(t))) return cancelarCita(neg, c, ya);
       if (c.rowId === 'otra:no' || (!c.rowId && NO.test(t))) { fin(c.k); return dep.texto(neg, c.tel, '👌 Listo, sigues con tu cita de *' + (ya.dia || '').toLowerCase() + ' a las ' + ya.hora + '*. ¡Te esperamos!'); }
-      if (c.rowId === 'otra:si' || (!c.rowId && (SI.test(t) || /otra (persona|cita)|para (mi )?(hijo|hija|esposa|esposo|novia|novio|mama|papa|amig|herman|sobrin)/.test(t)))) {
+      if (c.rowId === 'otra:si' || (!c.rowId && (esSi(t) || /otra (persona|cita)|para (mi )?(hijo|hija|esposa|esposo|novia|novio|mama|papa|amig|herman|sobrin)/.test(t)))) {
         conv.otraPersona = true; delete conv.paso;
         return conv.reanudar === 'apartar' ? apartar(neg, c, conv) : agendar(neg, c, '👌 Perfecto, otra cita.\n\n', conv);
       }
       return dep.texto(neg, c.tel, '¿Sacamos otra cita? Responde *sí*, *no* o *cambiar la que tengo* 🙏');
     }
     if (conv.paso === 'nombreOtra') {
-      const n = String(c.texto || '').trim().replace(/^(a nombre de|es para|para)\s+/i, '').replace(/^(mi|mí)\s+(hij[oa]|esposa|esposo|novi[oa]|mam[aá]|pap[aá]|herman[oa]|sobrin[oa]|prim[oa]|amig[oa]|t[ií][oa]|abuel[oa]|pareja|nieto|nieta)\s+/i, '').split(/\s+/).slice(0, 3).join(' ');
+      const n = sinCarino(String(c.texto || '').trim()).replace(/^(a nombre de|es para|para)\s+/i, '').replace(/^(mi|mí)\s+(hij[oa]|esposa|esposo|novi[oa]|mam[aá]|pap[aá]|herman[oa]|sobrin[oa]|prim[oa]|amig[oa]|t[ií][oa]|abuel[oa]|pareja|nieto|nieta)\s+/i, '').split(/\s+/).slice(0, 3).join(' ');
       if (/^(yo|mi|mio|mia|para mi|a mi nombre)$/i.test(sinTilde(n))) conv.nombreOtra = cl.nombre || '';
       else if (/^[\p{L}][\p{L} .'-]{1,40}$/u.test(n)) conv.nombreOtra = n.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
       else return dep.texto(neg, c.tel, '🙋 Escríbeme solo el nombre de la persona (o *yo* si es para ti).');
@@ -488,12 +500,12 @@ function crear(dep) {
     if (conv.paso === 'cancelarSeguro') {
       // 3.54 (Alex): «¿Deseas cancelar o reagendar?» → si dice reagendar, sigue el flujo de cambiar la cita
       if (c.rowId === 'can:mover' || (!c.rowId && (QUIERE_MODIFICAR.test(t) || /reagend|otro dia|otra hora|cambi/.test(t)))) return modificarCita(neg, c, conv.cita);
-      if (c.rowId === 'can:si' || (!c.rowId && (SI.test(t) || QUIERE_CANCELAR.test(t)))) return cancelarCita(neg, c, conv.cita, true);
+      if (c.rowId === 'can:si' || (!c.rowId && (esSi(t) || QUIERE_CANCELAR.test(t)))) return cancelarCita(neg, c, conv.cita, true);
       fin(c.k); return dep.texto(neg, c.tel, '👌 Listo, tu cita sigue igual. ¡Te esperamos!');
     }
     if (SALIR.test(t)) { fin(c.k); return dep.texto(neg, c.tel, 'Listo, lo dejamos así 👌 Cuando quieras, escribe *agendar*.'); }
     if (conv.paso === 'nombre') {
-      const n = String(c.texto || '').trim().replace(/^(a nombre de|soy|me llamo|mi nombre es)\s+/i, '').split(/\s+/).slice(0, 3).join(' ');
+      const n = sinCarino(String(c.texto || '').trim().replace(/^(a nombre de|soy|me llamo|mi nombre es)\s+/i, '')).split(/\s+/).slice(0, 3).join(' ');
       if (!/^[\p{L}][\p{L} .'-]{1,40}$/u.test(n)) return dep.texto(neg, c.tel, '🙋 Escríbeme solo tu nombre, por favor (ej. *Andrés*).');
       cl.nombre = n.split(' ').map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' '); dep.guardar();
       return pasoDatos(neg, c, conv);
@@ -522,7 +534,7 @@ function crear(dep) {
     }
     // en la oferta: «sí» aparta; otra hora escrita («mejor a las 5») vuelve a buscar ese día
     if (conv.paso === 'oferta' && !c.rowId) {
-      if (SI.test(t) && conv.time) return apartar(neg, c, conv);
+      if (esSi(t) && conv.time) return apartar(neg, c, conv);
       if (horaPedida(c.texto) || fechaPedida(c.texto, hoy())) return propuesta(neg, c, '', { date: fechaPedida(c.texto, hoy()) || conv.date, ids: conv.ids });
     }
     // 3.53: «necesito CANCELAR mi reserva» en medio de las listas NO es agendar (decía «reserva» y arrancaba de nuevo): se suelta la lista y se atiende la cancelación
@@ -531,14 +543,14 @@ function crear(dep) {
     if (!c.rowId && ['cat', 'svc', 'mas', 'dia', 'hora', 'pro'].includes(conv.paso) && QUIERE_AGENDAR.test(t) && !horaPedida(c.texto) && !fechaPedida(c.texto, hoy())) return agendar(neg, c, '', { ids: [] });
     const o = elegir(conv, c);
     if (!o) {
-      if (conv.paso === 'confirmar' && SI.test(t)) return crearCita(neg, c, conv);
+      if (conv.paso === 'confirmar' && esSi(t)) return crearCita(neg, c, conv);
       if (conv.paso === 'confirmar' && NO.test(t) && conv.modo === 'reagendar') { fin(c.k); return dep.texto(neg, c.tel, '👌 Listo, tu cita sigue igual. ¡Te esperamos!'); }
       if (conv.paso === 'confirmar' && NO.test(t)) return agendar(neg, c, '✏️ Listo, empecemos de nuevo.\n\n', { ids: [] });
       if (conv.paso === 'mas' && (NO.test(t) || /solo eso|nada mas|eso es todo/.test(t))) return pasoDia(neg, c, conv);
-      if (conv.paso === 'mas' && SI.test(t)) return pasoCategoria(neg, c, conv);
-      if (conv.paso === 'siempre' && SI.test(t)) { conv.ids = conv.fav.ids.slice(); conv.staffId = conv.fav.staffId; conv.comoSiempre = true; return pasoDia(neg, c, conv); }
+      if (conv.paso === 'mas' && esSi(t)) return pasoCategoria(neg, c, conv);
+      if (conv.paso === 'siempre' && esSi(t)) { conv.ids = conv.fav.ids.slice(); conv.staffId = conv.fav.staffId; conv.comoSiempre = true; return pasoDia(neg, c, conv); }
       if (conv.paso === 'siempre' && NO.test(t)) return pasoCategoria(neg, c, { ids: [] });
-      if ((conv.paso === 'diaCupos' || conv.paso === 'horaCupos') && (QUIERE_AGENDAR.test(t) || SI.test(t))) return agendar(neg, c, '', { ids: [] });
+      if ((conv.paso === 'diaCupos' || conv.paso === 'horaCupos') && (QUIERE_AGENDAR.test(t) || esSi(t))) return agendar(neg, c, '', { ids: [] });
       const f = (conv.paso === 'dia' || conv.paso === 'diaCupos' || conv.paso === 'horaCupos') && fechaPedida(c.texto, hoy());
       if (f && conv.paso === 'horaCupos') return cupos(neg, c, '', f, conv);
       if (f) { const op = (conv.opciones || []).find((x) => x.id === 'dia:' + f); if (op) return seguir(neg, Object.assign({}, c, { rowId: op.id }), conv); }
@@ -777,7 +789,7 @@ function crear(dep) {
     if (b.cupos) secciones.push({ titulo: 'Horarios', filas: [{ id: 'menu:cupos', titulo: '🕐 Ver cupos de hoy', desc: 'Horas disponibles' }] });
     return lista(neg, c, { paso: 'menu', ids: [] }, { texto, boton: b.agendar && C.length ? 'Ver servicios' : 'Ver opciones', pie: (negocio || '') + ' · asistente virtual', secciones });
   }
-  return { manejar, menu, saludo, ofrecerVolver, retomar, porRetomar, trasRecordatorio, preguntarDobles, cliente, fechaPedida: (t) => fechaPedida(t, hoy()), _cat: catCache };
+  return { manejar, catalogoDe: catalogo, menu, saludo, ofrecerVolver, retomar, porRetomar, trasRecordatorio, preguntarDobles, cliente, fechaPedida: (t) => fechaPedida(t, hoy()), _cat: catCache };
 }
 
-module.exports = { crear, horaPedida, fechaPedida, sinTilde, QUIERE_CUPOS, QUIERE_AGENDAR, SALUDO, esAcuse };
+module.exports = { crear, horaPedida, fechaPedida, sinTilde, QUIERE_CUPOS, QUIERE_AGENDAR, SALUDO, esAcuse, esSi, sinCarino, NIEGA };
