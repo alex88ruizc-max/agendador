@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.75** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.76** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,13 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-01 · agendador-ia-3.76 · 📸 la IA mira si la foto es un pago
+- **Alex:** preguntó por qué decía que el cerebro «no puede ver fotos» (Claude sí puede; era Mary la que no le pasaba la foto). Eligió la opción B: «ve la foto solo para saber si es un pago; vi varios screenshots tomados como pago y no lo eran».
+- **`ia.js` · `clasificarFoto`:** le manda la imagen a Claude (Haiku) con la herramienta `foto` y solo puede decir `pago`, `diseno` u `otra` (ante la duda, `pago`). No le escribe a nadie. Cuesta ≈ US$0,0002 por foto y cuenta en el tope diario.
+- **`principal.js` · `fotoEsPago`:** antes de registrar una foto como comprobante, la IA la mira. Si NO es un pago, no se registra: a la clienta le llega «📷 Recibido. Se lo paso al negocio y te responden por aquí 🙏» (o «…si te lo pueden hacer» si es un diseño) y al WhatsApp de avisos del dueño «📷 Un cliente mandó una imagen (no es un pago)». Funciona con la IA en prueba o activa; apagada, sin llave, sin tope, si falla o si es un PDF: como antes (se toma como pago).
+- `/salud` e `/ia` cuentan las fotos del día por tipo. La regla del chat dice ahora «en esta conversación no ves las fotos» (el chat del cerebro no las recibe).
+- Banco: 4 pruebas nuevas (245 normal). El examen diario no trae fotos (no se guardan fotos de clientes).
 
 ### 2026-12-01 · agendador-ia-3.75 · 🔢 los números de versión nunca se repiten
 - **Orden de Alex:** «estás repitiendo los números de las versiones, pon una orden que nunca se repita» (la 3.71 se mandó dos veces con distinto contenido).

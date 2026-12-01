@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const T = require('./textos'), C = require('./correo'), E = require('./estado'), A = require('./asistente');
 
-const VERSION = 'agendador-ia-3.75';
+const VERSION = 'agendador-ia-3.76';
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 const CFG = {
   puerto: parseInt(env('PUERTO', '3060'), 10),
@@ -647,7 +647,7 @@ function hilo(k, yo, texto) {
 function iaPuede(neg, k) {
   if (!CFG.ia.clave || CFG.ia.modo === 'apagado') return false;
   const b = botDe(neg); if (!b.activo || !(b.ia || { activo: true }).activo) return false;
-  const hoy = ahoraLocal().fecha; if (IA_USO.fecha !== hoy) Object.assign(IA_USO, { fecha: hoy, neg: {}, chat: {}, llamadas: 0, entrada: 0, cache: 0, salida: 0, comp: null, cerebro: null });   // 3.70: «hoy» es de verdad hoy
+  const hoy = ahoraLocal().fecha; if (IA_USO.fecha !== hoy) Object.assign(IA_USO, { fecha: hoy, neg: {}, chat: {}, llamadas: 0, entrada: 0, cache: 0, salida: 0, comp: null, cerebro: null, fotos: null });   // 3.70: «hoy» es de verdad hoy
   if ((IA_USO.neg[neg.bid] || 0) >= CFG.ia.topeDia || (IA_USO.chat[k] || 0) >= CFG.ia.topeChat) return false;   // tope diario: el gasto no se dispara
   return true;
 }
@@ -748,10 +748,24 @@ async function contextoCerebro(neg) {
 }
 const FOTO_PIDE = /(me (la|lo|las|los) (puedo|puedes|pueden|podes|podrias|podrian) hacer|(se|me) (puede|pueden|podria) hacer|(puedes|pueden|podrias|haces|hacen|manejas|manejan) (esta|este|estas|estos|eso|esto|asi|algo asi|igual|ese diseno|este diseno)|\b(esta|este|asi|igualita?|este diseno|ese diseno)\s*\?|cuanto (vale|cuesta|sale|cobras|cobran) (esta|este|eso|esto|asi|algo asi)|quiero (esta|este|asi|algo asi|unas asi|unos asi|igual))/;
 const FOTO_PAGO = /(pag|transfer|consign|comprobante|abono|nequi|bancolombia|davivienda|daviplata|bre-?b|llave|recibo)/;
-async function fotoAlDueno(neg, c, k, texto) {
-  await escribir(neg, c.tel, '📷 Recibido. Déjame preguntarle al negocio si te lo pueden hacer y te aviso por aquí 🙏');
+// 📸 3.76 · ¿la foto es un pago? (Alex: «vi varios screenshots tomados como pago y no lo eran»). La IA SOLO mira si es un comprobante.
+//    Si no lo es: no se registra como pago y se le pasa al dueño. Sin llave, apagada, sin tope, si falla o si es un PDF: como antes (se toma como pago).
+async function fotoEsPago(neg, c, k, b64) {
+  if (!CFG.ia.clave || CFG.ia.modo === 'apagado' || /pdf/.test(c.mime || '') || !iaPuede(neg, k) || typeof iaCli().clasificarFoto !== 'function') return true;
+  IA_USO.neg[neg.bid] = (IA_USO.neg[neg.bid] || 0) + 1; IA_USO.chat[k] = (IA_USO.chat[k] || 0) + 1; IA_USO.llamadas++;
+  let r; try { r = await iaCli().clasificarFoto({ base64: b64, mime: String(c.mime || '').split(';')[0], texto: c.texto || '' }); } catch (e) { log('foto IA', String(e.message).slice(0, 120)); return true; }
+  if (r.gasto) { IA_USO.entrada += r.gasto.entrada; IA_USO.cache += r.gasto.cache; IA_USO.salida += r.gasto.salida; }
+  IA_USO.fotos = IA_USO.fotos || {}; if (r.ok) IA_USO.fotos[r.tipo] = (IA_USO.fotos[r.tipo] || 0) + 1;
+  if (!r.ok || r.tipo === 'pago') { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '📸 la IA vio la foto: ' + (r.ok ? 'es un pago' : 'no supo (se toma como pago)') + (r.que ? ' («' + r.que + '»)' : '') }); return true; }
+  anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '📸 la IA vio la foto: NO es un pago (' + r.tipo + (r.que ? ': ' + r.que : '') + ') → no se registra como comprobante' });
+  await fotoAlDueno(neg, c, k, c.texto || (r.tipo === 'diseno' ? '(mandó la foto de un diseño, sin texto)' : '(mandó una imagen, sin texto)'), r.tipo);
+  return false;
+}
+async function fotoAlDueno(neg, c, k, texto, tipo) {
+  const otra = tipo === 'otra';
+  await escribir(neg, c.tel, otra ? '📷 Recibido. Se lo paso al negocio y te responden por aquí 🙏' : '📷 Recibido. Déjame preguntarle al negocio si te lo pueden hacer y te aviso por aquí 🙏');
   const cl = ASIS.cliente(k), av = (await botFresco(neg, 10 * 60000)).avisos || {};
-  if (av.activo && av.numero) await escribir(neg, av.numero, '📷 *Un cliente mandó una foto y pregunta si se la pueden hacer*\n' + (cl.nombre || cl.nombreWa || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(texto || '').slice(0, 200) + '»\n\nMira la foto en el chat del negocio y respóndele tú.').catch((e) => log('aviso foto', e.message));
+  if (av.activo && av.numero) await escribir(neg, av.numero, (otra ? '📷 *Un cliente mandó una imagen (no es un pago)*\n' : '📷 *Un cliente mandó una foto y pregunta si se la pueden hacer*\n') + (cl.nombre || cl.nombreWa || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(texto || '').slice(0, 200) + '»\n\nMira la foto en el chat del negocio y respóndele tú.').catch((e) => log('aviso foto', e.message));
   anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '📷 foto con pregunta («' + String(texto || '').slice(0, 60) + '») → al dueño' + (av.activo && av.numero ? '' : ' (sin número de avisos: queda en el registro)') });
   MEM.chats[k] = { t: Date.now(), firma: 'foto-dueno' }; memGuardar();
 }
@@ -878,6 +892,7 @@ async function atenderMensaje(c, neg) {
     if (!b64 && c.mediaUrl) { try { b64 = await bajarMediaWaha(c.mediaUrl); } catch (e) { log('foto WAHA:', e.message); } }
     if (!b64 && !esWaha(neg)) { try { const r = await evo('post', '/chat/getBase64FromMediaMessage/' + encodeURIComponent(neg.instancia), { message: { key: { id: c.id } }, convertToMp4: false }, 45000); b64 = String(r.base64 || ''); } catch (e) { log('foto:', e.message); } }
     if (!b64) return;
+    if (!(await fotoEsPago(neg, c, k, b64))) return;   // 📸 3.76: un pantallazo que no es un pago ya no se toma como comprobante
     const r = await gas(neg, 'proof', { phone: c.tel, image: 'data:' + c.mime.split(';')[0] + ';base64,' + b64.replace(/^data:[^,]+,/, '') }).catch((e) => ({ ok: false, error: e.message }));
     if (r.ok && r.ya) { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: 'otra foto del mismo pago (ya estaba en revisión)' }); }
     else if (r.ok) { MEM.revPend = MEM.revPend || {}; MEM.revPend[neg.bid] = Date.now() + 48 * 3600000; memGuardar();   // 2.5: hay una captura esperando al dueño
@@ -1471,7 +1486,7 @@ const servidor = http.createServer(async (req, res) => {
     const mImg = url.pathname.match(/^\/img\/([a-z0-9]+)\.png$/);
     if (req.method === 'GET' && mImg) { const x = IMG.get(mImg[1]); if (!x) { res.writeHead(404); return res.end(); } res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store' }); return res.end(x.png); }
     if (req.method === 'GET' && url.pathname === '/salud') { let oido = 'no instalado'; try { const r = await fetch(CFG.oido + '/salud', { signal: AbortSignal.timeout(2000) }); const j = await r.json(); oido = j.ok ? 'listo (' + j.modelo + ')' : 'cargando' + (j.error ? ': ' + j.error.slice(0, 60) : ''); } catch (e) { /* no está */ }
-      return json(res, 200, { ok: true, version: VERSION, ia: !CFG.ia.clave ? 'sin llave (apagada)' : CFG.ia.modo + ' · ' + (CFG.ia.modelo || IA.MODELO) + ' · hoy ' + IA_USO.llamadas + ' consulta(s)' + (IA_USO.comp ? ' · reglas e IA de acuerdo ' + (IA_USO.comp.iguales || 0) + ', distintas ' + (IA_USO.comp.distintas || 0) + ', las reglas no entendieron ' + (IA_USO.comp.noEntendio || 0) : '') + (IA_USO.cerebro ? ' · 🧠 cerebro: ' + Object.entries(IA_USO.cerebro).map(([a, n]) => a + ' ' + n).join(', ') : '') + ' · entrada ' + IA_USO.entrada + ' (caché ' + IA_USO.cache + ') · salida ' + IA_USO.salida + ' tokens · gasto de hoy ≈ US$' + ((IA_USO.entrada * CFG.ia.precioEntrada + IA_USO.salida * CFG.ia.precioSalida) / 1e6).toFixed(4), letras: E.letras() ? 'ok (' + E.FUENTES.length + ' propias)' : '⚠️ NO HAY LETRA: los estados no se publican', oido, modo: CFG.modo, prueba: CFG.prueba.length, negocios: negocios().map((n) => n.bid), gas: !!(CFG.gas && CFG.maryKey), evo: !!CFG.evoKey, est }); }
+      return json(res, 200, { ok: true, version: VERSION, ia: !CFG.ia.clave ? 'sin llave (apagada)' : CFG.ia.modo + ' · ' + (CFG.ia.modelo || IA.MODELO) + ' · hoy ' + IA_USO.llamadas + ' consulta(s)' + (IA_USO.comp ? ' · reglas e IA de acuerdo ' + (IA_USO.comp.iguales || 0) + ', distintas ' + (IA_USO.comp.distintas || 0) + ', las reglas no entendieron ' + (IA_USO.comp.noEntendio || 0) : '') + (IA_USO.fotos ? ' · 📸 fotos: ' + Object.entries(IA_USO.fotos).map(([a, n]) => a + ' ' + n).join(', ') : '') + (IA_USO.cerebro ? ' · 🧠 cerebro: ' + Object.entries(IA_USO.cerebro).map(([a, n]) => a + ' ' + n).join(', ') : '') + ' · entrada ' + IA_USO.entrada + ' (caché ' + IA_USO.cache + ') · salida ' + IA_USO.salida + ' tokens · gasto de hoy ≈ US$' + ((IA_USO.entrada * CFG.ia.precioEntrada + IA_USO.salida * CFG.ia.precioSalida) / 1e6).toFixed(4), letras: E.letras() ? 'ok (' + E.FUENTES.length + ' propias)' : '⚠️ NO HAY LETRA: los estados no se publican', oido, modo: CFG.modo, prueba: CFG.prueba.length, negocios: negocios().map((n) => n.bid), gas: !!(CFG.gas && CFG.maryKey), evo: !!CFG.evoKey, est }); }
     if (req.method === 'GET' && url.pathname === '/registro') return json(res, 200, ultimos.slice(-Math.min(100, parseInt(url.searchParams.get('n') || '20', 10))));
     // 🧪 vista previa del estado (no publica): curl -s "127.0.0.1:3060/vista?bid=mi-negocio&tipo=hoy" -o hoy.png
     if (req.method === 'GET' && url.pathname === '/vista') { const neg = negocios().find((n) => n.bid === url.searchParams.get('bid')); if (!neg) return json(res, 404, { ok: false, error: 'negocio no está en negocios.json' }); const { png } = await armarEstado(neg, url.searchParams.get('tipo') === 'semana' ? 'semana' : 'hoy'); res.writeHead(200, { 'Content-Type': 'image/png' }); return res.end(png); }

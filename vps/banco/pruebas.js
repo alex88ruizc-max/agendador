@@ -930,3 +930,11 @@ test('3.71 · 🎓 El examen del cerebro: casos reales bien armados y la calific
   assert.equal(E.calificar(E.CASOS[0], { ok: true, accion: 'cupos', fecha: '2026-12-01' }, '2026-12-01').nota, 1);
   assert.equal(E.calificar(E.CASOS[0], { ok: true, accion: 'cupos', fecha: '2026-12-03' }, '2026-12-01').nota, 0.5, 'fecha mal = media nota');
 });
+test('3.76 · 📸 clasificarFoto: manda la imagen a Claude y solo acepta pago / diseño / otra', async () => {
+  const IA = require('../ia'); let pedido = null;
+  const falso = (tipo) => ({ messages: { create: async (x) => { pedido = x; return { usage: { input_tokens: 1500, output_tokens: 15 }, content: [{ type: 'tool_use', name: 'foto', input: { tipo, que: 'chat de WhatsApp' } }] }; } } });
+  let r = await IA.crear({ cliente: falso('otra') }).clasificarFoto({ base64: 'data:image/png;base64,QUJD', mime: 'image/png', texto: '' });
+  assert.deepEqual([r.ok, r.tipo], [true, 'otra']); assert.equal(pedido.messages[0].content[0].source.data, 'QUJD'); assert.equal(pedido.messages[0].content[0].source.media_type, 'image/png'); assert.equal(pedido.tool_choice.name, 'foto');
+  r = await IA.crear({ cliente: falso('quien sabe') }).clasificarFoto({ base64: 'QUJD', mime: 'image/heic', texto: '' });
+  assert.equal(r.ok, false); assert.equal(pedido.messages[0].content[0].source.media_type, 'image/jpeg');
+});

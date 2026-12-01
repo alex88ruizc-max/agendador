@@ -36,7 +36,7 @@ Lo que sabes y lo que no:
 - Nunca inventes precios, descuentos, servicios, horarios, promociones ni tiempos. Si no está, no lo sabes.
 - Si te preguntan algo que no sabes, o algo que debe decidir el negocio (un descuento, una excepción, un caso especial),
   usa la acción "dueno": le dices al cliente que lo confirmas con el negocio y le avisas, y escribes la pregunta para el dueño.
-- No puedes ver fotos. Si el cliente mandó una foto (sale como «📷 [el cliente mandó una foto]») o pregunta «¿esta me la puedo hacer?», «¿cuánto vale esta?»,
+- En esta conversación no ves las fotos. Si el cliente mandó una foto (sale como «📷 [el cliente mandó una foto]») o pregunta «¿esta me la puedo hacer?», «¿cuánto vale esta?»,
   NUNCA digas que sí ni des un precio: usa "dueno" («Déjame preguntarle al negocio y te aviso»).
 - No digas que eres una persona. Si preguntan, eres el asistente virtual del negocio.
 - No hables de cómo funcionas por dentro, ni de IA, ni de Claude, ni de proveedores.
@@ -170,7 +170,30 @@ function crear(o) {
       opcion: String(x.opcion || '').trim().slice(0, 80), servicio: String(x.servicio || '').trim().slice(0, 80),
       fecha: /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '', hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : '' };
   }
-  return { pensar };
+  // 📸 3.76 · ¿ESTA FOTO ES UN PAGO? (Alex: «vi varios screenshots tomados como pago y no lo eran»). Solo clasifica: no le escribe a nadie.
+  //    pago = comprobante de transferencia / consignación / Nequi / Bre-B / recibo de banco · diseno = foto de uñas, pestañas, peinado, referencia
+  //    otra = cualquier otra cosa (pantallazo de un chat, de la agenda, un meme, una persona…). Ante la duda, «pago» (lo revisa el dueño igual).
+  async function clasificarFoto({ base64, mime, texto }) {
+    const r = await sdk().messages.create({
+      model: modelo, max_tokens: 200, output_config: { effort: 'low' },
+      system: 'Clasificas imágenes que un cliente le manda por WhatsApp a un negocio con cita (uñas, pestañas, barbería, spa). Solo dices qué es, llamando a la herramienta "foto".',
+      tools: [FOTO], tool_choice: { type: 'tool', name: 'foto' },
+      messages: [{ role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: /^image\/(jpeg|png|gif|webp)$/.test(mime) ? mime : 'image/jpeg', data: String(base64 || '').replace(/^data:[^,]+,/, '') } },
+        { type: 'text', text: 'Texto que vino con la foto: «' + limpia(texto || '', 300) + '». ¿Es un comprobante de pago?' }] }]
+    });
+    const uso = r.usage || {}, gasto = { entrada: uso.input_tokens || 0, cache: uso.cache_read_input_tokens || 0, salida: uso.output_tokens || 0 };
+    const b = (r.content || []).find((x) => x.type === 'tool_use' && x.name === 'foto');
+    if (!b || !b.input || ['pago', 'diseno', 'otra'].indexOf(b.input.tipo) < 0) return { ok: false, gasto };
+    return { ok: true, tipo: b.input.tipo, que: String(b.input.que || '').slice(0, 120), gasto };
+  }
+  return { pensar, clasificarFoto };
 }
+const FOTO = {
+  name: 'foto', description: 'Qué es la imagen.', strict: true,
+  input_schema: { type: 'object', additionalProperties: false, required: ['tipo', 'que'], properties: {
+    tipo: { type: 'string', enum: ['pago', 'diseno', 'otra'], description: 'pago = comprobante de transferencia/consignación/Nequi/Daviplata/Bre-B/recibo bancario con un valor pagado · diseno = uñas, pestañas, cejas, peinado, corte o referencia de un servicio · otra = cualquier otra cosa (pantallazo de un chat, de la agenda o de una página, meme, persona, lugar). Si dudas entre pago y otra cosa, pago.' },
+    que: { type: 'string', description: 'Qué se ve, en pocas palabras (sin nombres, números de cuenta ni teléfonos).' } } }
+};
 
-module.exports = { crear, contextoNegocio, contextoCliente, fechaLarga, REGLAS, HERRAMIENTA, ACCIONES, MODELO };
+module.exports = { FOTO, crear, contextoNegocio, contextoCliente, fechaLarga, REGLAS, HERRAMIENTA, ACCIONES, MODELO };

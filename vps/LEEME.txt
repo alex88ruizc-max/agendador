@@ -1,4 +1,4 @@
-🗓️ AGENDADOR IA · agendador-ia-3.75   (por dentro atiende «Mary», la recepcionista)
+🗓️ AGENDADOR IA · agendador-ia-3.76   (por dentro atiende «Mary», la recepcionista)
 =====================================================================================================
 🚫 REGLA UNIVERSAL N.º 1 — EPIC NO SE TOCA (manda sobre todo lo demás, para Alex, para Claude y para cada script de este paquete)
    Epic (Mary de Epic, Luisa, la tienda, epic-waha, epic-tiendas, Epic Channels…) y CUALQUIER otro proyecto:
@@ -63,6 +63,7 @@ AJUSTES POR NEGOCIO (negocios.json)
   "recordatorioMin": 120     ·   "estados": { "activo": true, "hoy": "07:30", "semana": "07:00", "semanaDia": 1 }
   En Firestore (settings/general del negocio) maryAutoCaptura: true → la captura confirma al instante y el dueño revisa después.
 
+NOVEDADES 3.76 · 📸 La IA mira cada foto SOLO para saber si es un comprobante de pago: si es un pantallazo u otra cosa, ya no se registra como pago y se le pasa al dueño. Trae todo lo de la 3.75.
 NOVEDADES 3.75 · 🔢 Los números de versión nunca se repiten: el cartero no instala un zip con un nombre ya usado si trae otro contenido. Trae todo lo de la 3.74.
 NOVEDADES 3.74 · 📷 Una foto con «¿esta me la puedo hacer?» ya no se toma como pago: el bot le dice a la clienta que lo pregunta y se lo pasa al dueño. Trae todo lo de la 3.73.
 NOVEDADES 3.73 · 📆 Seguimiento diario: el cartero corre el examen del cerebro todos los días a las 7 p. m. y sube la nota y los casos del día a la copia privada (para el informe de las 8 p. m.). Los casos dicen qué decidió el cerebro.

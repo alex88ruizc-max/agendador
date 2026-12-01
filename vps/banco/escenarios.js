@@ -1777,3 +1777,35 @@ test('3.74 · 📷 Una foto con «ya te pagué» sigue siendo el comprobante; si
   mundoNuevo(); await llega(wahaMsg(CLIENTE, 'me la puedes hacer el viernes?'));
   assert.ok(!W.enviados.some((x) => /preguntarle al negocio/.test(x.texto || '')));
 });
+
+// ---------- 📸 3.76 · la IA mira si la foto es un PAGO (Alex: «vi varios screenshots tomados como pago y no lo eran») ----------
+function mundoFoto(tipo, modo) {
+  const F = mundoCerebro({ accion: 'reglas', texto: '' }); P.CFG.ia.modo = modo || 'sombra';
+  F.fotos = []; F.clasificarFoto = async (x) => { F.fotos.push(x); if (tipo instanceof Error) throw tipo; return { ok: true, tipo, que: 'pantallazo', gasto: { entrada: 1500, cache: 0, salida: 20 } }; };
+  W.bot = { avisos: { activo: true, numero: '573001234000' } }; W.proof = { ok: true, cita: { code: 'R-ABC123', status: 'payment_review' } };
+  return F;
+}
+const finFoto = () => { W.bot = {}; P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 }; };
+test('3.76 · 📸 Un pantallazo que NO es un pago ya no se registra como comprobante: va al dueño', async () => {
+  const F = mundoFoto('otra');
+  await llega(fotoMsg(''));
+  assert.equal(F.fotos.length, 1, 'la IA miró la foto'); assert.equal(F.fotos[0].base64, 'aGVsbG8='); assert.equal(F.fotos[0].mime, 'image/jpeg');
+  assert.ok(!W.gas.includes('proof'), 'no se tomó como pago');
+  assert.ok(W.enviados.some((x) => x.a === CLIENTE && /Se lo paso al negocio/.test(x.texto)));
+  assert.ok(W.enviados.some((x) => x.a === '573001234000' && /no es un pago/.test(x.texto)));
+  assert.ok(B.ultimos.some((x) => /NO es un pago/.test(x.que)));
+  finFoto();
+});
+test('3.76 · 📸 Un comprobante de verdad sigue igual (queda en revisión); si la IA falla, también (como antes)', async () => {
+  mundoFoto('pago'); await llega(fotoMsg('')); assert.ok(W.gas.includes('proof')); assert.ok(!W.enviados.some((x) => x.a === '573001234000'));
+  finFoto();
+  mundoFoto(new Error('se cayó')); await llega(fotoMsg('')); assert.ok(W.gas.includes('proof'), 'si la IA falla, se toma como pago (lo revisa el dueño)');
+  finFoto();
+});
+test('3.76 · 📸 La foto de un diseño sin texto → al dueño como diseño; con la IA apagada, como antes', async () => {
+  mundoFoto('diseno'); await llega(fotoMsg(''));
+  assert.ok(!W.gas.includes('proof')); assert.ok(W.enviados.some((x) => x.a === CLIENTE && /si te lo pueden hacer/.test(x.texto)));
+  finFoto();
+  const F = mundoFoto('otra', 'apagado'); await llega(fotoMsg('')); assert.equal(F.fotos.length, 0); assert.ok(W.gas.includes('proof'));
+  finFoto();
+});
