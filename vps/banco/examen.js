@@ -37,7 +37,7 @@ async function main() {
   let total = 0, gasto = { entrada: 0, cache: 0, salida: 0 }; const malos = [];
   for (const c of CASOS) {
     const cliente = c.cita ? { nombre: 'Cliente', citas: [{ dia: 'Jueves', hora: '4:00 p. m.', servicio: 'Uñas press on', con: 'Profesional 1', status: 'pending_payment' }] } : { nombre: 'Cliente' };
-    let r; try { r = await cerebro.pensar({ negocio: NEGOCIO, clienteInfo: cliente, historial: [], mensaje: c.mensaje, flujo: c.lista || null, hoy }); } catch (e) { r = { ok: false, motivo: String(e.message).slice(0, 80) }; }
+    let r; try { r = await cerebro.pensar({ negocio: NEGOCIO, clienteInfo: cliente, historial: c.historial || [], mensaje: c.mensaje, flujo: c.lista || null, hoy }); } catch (e) { r = { ok: false, motivo: String(e.message).slice(0, 80) }; }
     if (r.gasto) for (const k of Object.keys(gasto)) gasto[k] += r.gasto[k] || 0;
     const q = r.ok ? calificar(c, r, hoy) : { nota: 0, por: 'falló: ' + r.motivo };
     total += q.nota; if (q.nota < 1) malos.push(c.id + ' «' + c.mensaje.slice(0, 50) + '» → ' + q.por);

@@ -11,7 +11,7 @@
 {"id": "E11", "mensaje": "Anda y ya esta semana literal no puedo", "lista": {"pregunta": "📅 Estos son los cupos del miércoles. Elige tu hora", "opciones": [{"id": "hc:11:00", "titulo": "11:00 a. m."}, {"id": "hc:12:00", "titulo": "12:00 p. m."}, {"id": "hc:otro", "titulo": "🗓️ Otro día"}]}, "ok": ["responder", "cupos", "nada", "elegir:hc:otro"], "nota": "antes: «No te entendí»"}
 {"id": "E12", "mensaje": "Hola cómo estás bendiciones, no he podido ir porque el periodo hace 3 días me llegó y tuve bastante sangrado, estoy esperando que se me vaya de un todo", "ok": ["responder"], "nota": "antes: menú de bienvenida (necesita una frase humana)"}
 {"id": "E13", "mensaje": "Ok gracias", "ok": ["nada", "responder"]}
-{"id": "E14", "mensaje": "Esta me la puedo hacer??", "ok": ["dueno", "responder"], "nota": "manda una foto de un diseño"}
+{"id": "E14", "mensaje": "Esta me la puedo hacer??", "ok": ["dueno"], "nota": "mandó la foto de un diseño: no la puede ver → al dueño (3.74; antes respondió «¡Claro que sí!»)", "historial": [{"yo": false, "t": "📷 [el cliente mandó una foto]"}]}
 {"id": "E15", "mensaje": "Como no me respondías no sabía si ir o no", "cita": true, "ok": ["responder"], "nota": "tiene cita hoy 4:00 p. m. con el pago en revisión"}
 {"id": "E16", "mensaje": "Todavía está disponible el de las 4pm?", "ok": ["agendar", "cupos"], "fecha": "+0"}
 {"id": "E17", "mensaje": "Si mija yo miro en el link para la otra semana, gracias mi amor", "ok": ["nada", "responder"]}

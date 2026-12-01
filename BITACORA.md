@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.73** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.74** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,13 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-01 · agendador-ia-3.74 · 📷 «¿Esta me la puedo hacer?» con una foto → al dueño
+- **Alex:** «Cuando una clienta manda una foto y pregunta "¿esta me la puedo hacer?", que se lo pase al dueño».
+- **Antes:** toda foto se tomaba como comprobante de pago; la pregunta recibía el menú de bienvenida, y en el examen la IA contestó «¡Claro que sí!» sin ver la foto.
+- **Ahora (`principal.js` · `FOTO_PIDE`, `fotoAlDueno`):** si la foto trae esa pregunta (o la clienta la escribe hasta 15 min después de mandar una foto), el bot responde «📷 Recibido. Déjame preguntarle al negocio si te lo pueden hacer y te aviso por aquí 🙏» y al WhatsApp de avisos del dueño le llega «📷 Un cliente mandó una foto y pregunta si se la pueden hacer…». No pasa por la IA (no gasta) y funciona aunque la IA esté apagada. Una foto con «ya pagué», «comprobante», «Nequi»… sigue siendo el pago.
+- **IA:** regla nueva en `ia.js`: no puede ver fotos; nunca dice que sí ni da precio de una foto: «dueno». El examen (E14) ahora solo acepta «dueno».
+- Banco: 3 escenarios nuevos (240 normal).
 
 ### 2026-12-01 · agendador-ia-3.73 · 📆 seguimiento diario del cerebro (informe a las 8 p. m.)
 - **Primer examen real (3.71, 30-nov):** **94,4 / 100** en 18 casos reales, costó US$0,0045. Falló E17 («Si mija yo miro en el link…» → «reglas», esperaba no responder). Ojo aunque el examen lo dio por bueno: a «¿Esta me la puedo hacer??» (con foto) contestó «¡Claro que sí!» sin ver la foto; debería pasárselo al dueño (corrección propuesta, sin hacer).

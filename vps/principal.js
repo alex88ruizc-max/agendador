@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const T = require('./textos'), C = require('./correo'), E = require('./estado'), A = require('./asistente');
 
-const VERSION = 'agendador-ia-3.73';
+const VERSION = 'agendador-ia-3.74';
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 const CFG = {
   puerto: parseInt(env('PUERTO', '3060'), 10),
@@ -746,6 +746,15 @@ async function contextoCerebro(neg) {
       servicios: [].concat(...(cat.categorias || []).map((g) => g.servicios.map((x) => ({ name: x.nombre, priceCOP: x.precio, minutes: x.min, category: g.nombre })))) };
   }
 }
+const FOTO_PIDE = /(me (la|lo|las|los) (puedo|puedes|pueden|podes|podrias|podrian) hacer|(se|me) (puede|pueden|podria) hacer|(puedes|pueden|podrias|haces|hacen|manejas|manejan) (esta|este|estas|estos|eso|esto|asi|algo asi|igual|ese diseno|este diseno)|\b(esta|este|asi|igualita?|este diseno|ese diseno)\s*\?|cuanto (vale|cuesta|sale|cobras|cobran) (esta|este|eso|esto|asi|algo asi)|quiero (esta|este|asi|algo asi|unas asi|unos asi|igual))/;
+const FOTO_PAGO = /(pag|transfer|consign|comprobante|abono|nequi|bancolombia|davivienda|daviplata|bre-?b|llave|recibo)/;
+async function fotoAlDueno(neg, c, k, texto) {
+  await escribir(neg, c.tel, '📷 Recibido. Déjame preguntarle al negocio si te lo pueden hacer y te aviso por aquí 🙏');
+  const cl = ASIS.cliente(k), av = (await botFresco(neg, 10 * 60000)).avisos || {};
+  if (av.activo && av.numero) await escribir(neg, av.numero, '📷 *Un cliente mandó una foto y pregunta si se la pueden hacer*\n' + (cl.nombre || cl.nombreWa || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(texto || '').slice(0, 200) + '»\n\nMira la foto en el chat del negocio y respóndele tú.').catch((e) => log('aviso foto', e.message));
+  anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '📷 foto con pregunta («' + String(texto || '').slice(0, 60) + '») → al dueño' + (av.activo && av.numero ? '' : ' (sin número de avisos: queda en el registro)') });
+  MEM.chats[k] = { t: Date.now(), firma: 'foto-dueno' }; memGuardar();
+}
 const ddmm = (f) => f.slice(8, 10) + '/' + f.slice(5, 7);
 async function cerebro(neg, c, k, ca) {
   c.cerebro = true;   // ya pensó: la IA de respaldo (respuestaIA) no vuelve a gastar en este mensaje
@@ -857,6 +866,11 @@ async function atenderMensaje(c, neg) {
   if (pausadoPorDueno) { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: 'callada: el dueño escribió hace poco' }); return; }
   const prev = MEM.chats[k] || {};
   contar(neg.bid, 'mensajes', c.tel); if (c.rowId) contar(neg.bid, 'listas', c.tel);   // 📊 3.37: reporte del bot
+  // 📷 3.74 · caso real (29-nov): «¿Esta me la puedo hacer??» con la foto de un diseño → el bot no ve fotos: se lo pasa al dueño
+  //    (antes: la foto se tomaba como comprobante de pago y la pregunta recibía el menú; la IA en el examen decía «¡Claro que sí!»).
+  if (c.media) { MEM.foto = MEM.foto || {}; MEM.foto[k] = Date.now(); hilo(k, false, '📷 [el cliente mandó una foto]'); }
+  const tf = A.sinTilde(String(c.texto || '')).toLowerCase();
+  if (FOTO_PIDE.test(tf) && !FOTO_PAGO.test(tf) && (c.media || (MEM.foto && Date.now() - (MEM.foto[k] || 0) < 15 * 60000))) { await fotoAlDueno(neg, c, k, c.texto); return; }
   // 📸 foto del pago
   if (c.media) {
     est.fotos++;

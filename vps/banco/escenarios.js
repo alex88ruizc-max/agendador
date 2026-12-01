@@ -1750,3 +1750,30 @@ test('3.71 · 🧠 Si el cerebro falla, las reglas atienden igual', async () => 
   assert.ok(W.gas.includes('crear') || ids(ultimo()).length, 'siguió el flujo de siempre');
   P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
 });
+
+// ---------- 📷 3.74 · caso real (29-nov): «¿Esta me la puedo hacer??» con la foto de un diseño → al dueño ----------
+const fotoMsg = (caption) => evoMsg(CLIENTE, caption, { message: { imageMessage: { mimetype: 'image/jpeg', caption }, base64: 'aGVsbG8=' } });
+test('3.74 · 📷 Foto con «¿Esta me la puedo hacer??» → no es un pago: se le pasa al dueño (a su WhatsApp de avisos)', async () => {
+  mundoNuevo(); W.bot = { avisos: { activo: true, numero: '573001234000' } };
+  await llega(fotoMsg('Esta me la puedo hacer??'));
+  assert.ok(!W.gas.includes('proof'), 'no se tomó como comprobante de pago');
+  assert.ok(W.enviados.some((x) => x.a === CLIENTE && /preguntarle al negocio/.test(x.texto)));
+  const d = W.enviados.find((x) => x.a === '573001234000'); assert.ok(d, 'al dueño le llega'); assert.match(d.texto, /mandó una foto/); assert.match(d.texto, /Esta me la puedo hacer/);
+  assert.ok(!W.enviados.some((x) => /Claro que sí/.test(x.texto || '')));
+  W.bot = {};
+});
+test('3.74 · 📷 Primero la foto y DESPUÉS «¿me la puedes hacer?» → también al dueño (antes: el menú de bienvenida)', async () => {
+  mundoNuevo();
+  await llega(fotoMsg('')); await new Promise((ok) => setTimeout(ok, 5));
+  const n = W.enviados.length;
+  await llega(evoMsg(CLIENTE, 'me la puedes hacer el viernes?'));
+  assert.ok(W.enviados.slice(n).some((x) => /preguntarle al negocio/.test(x.texto)));
+  assert.ok(B.ultimos.some((x) => /foto con pregunta .* al dueño/.test(x.que)));
+});
+test('3.74 · 📷 Una foto con «ya te pagué» sigue siendo el comprobante; sin foto, «¿me la puedes hacer?» no va al dueño', async () => {
+  mundoNuevo(); W.proof = { ok: true, cita: { code: 'R-ABC123', status: 'payment_review' } };
+  await llega(fotoMsg('listo ya te pague esta?'));
+  assert.ok(W.gas.includes('proof'));
+  mundoNuevo(); await llega(wahaMsg(CLIENTE, 'me la puedes hacer el viernes?'));
+  assert.ok(!W.enviados.some((x) => /preguntarle al negocio/.test(x.texto || '')));
+});

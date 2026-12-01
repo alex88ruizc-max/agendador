@@ -1,4 +1,4 @@
-🗓️ AGENDADOR IA · agendador-ia-3.73   (por dentro atiende «Mary», la recepcionista)
+🗓️ AGENDADOR IA · agendador-ia-3.74   (por dentro atiende «Mary», la recepcionista)
 =====================================================================================================
 🚫 REGLA UNIVERSAL N.º 1 — EPIC NO SE TOCA (manda sobre todo lo demás, para Alex, para Claude y para cada script de este paquete)
    Epic (Mary de Epic, Luisa, la tienda, epic-waha, epic-tiendas, Epic Channels…) y CUALQUIER otro proyecto:
@@ -63,6 +63,7 @@ AJUSTES POR NEGOCIO (negocios.json)
   "recordatorioMin": 120     ·   "estados": { "activo": true, "hoy": "07:30", "semana": "07:00", "semanaDia": 1 }
   En Firestore (settings/general del negocio) maryAutoCaptura: true → la captura confirma al instante y el dueño revisa después.
 
+NOVEDADES 3.74 · 📷 Una foto con «¿esta me la puedo hacer?» ya no se toma como pago: el bot le dice a la clienta que lo pregunta y se lo pasa al dueño. Trae todo lo de la 3.73.
 NOVEDADES 3.73 · 📆 Seguimiento diario: el cartero corre el examen del cerebro todos los días a las 7 p. m. y sube la nota y los casos del día a la copia privada (para el informe de las 8 p. m.). Los casos dicen qué decidió el cerebro.
 NOVEDADES 3.72 · 🎓 El cartero corre solo el examen del cerebro después de instalar y manda la nota (antes había que escribir /ia examen). Trae todo lo de la 3.71.
 NOVEDADES 3.71 · 🧠 El CEREBRO (copiado de Mary de Epic): con /ia activo, la IA lee primero cada mensaje escrito, elige una acción de una lista cerrada (responder, elegir una opción de la lista, agendar, cupos, cancelar, cambiar, pasar al dueño, nada o «reglas») y el código la revisa (nunca aparta ni cancela sin un sí claro). Examen del cerebro: el cartero lo corre SOLO después de instalar (18 casos reales) y manda la nota; /ia examen lo repite a mano. Arreglos: «Si no mejor la otra semana» ya no aparta; los cariños («mi reina») no quedan en el nombre. La página sigue en 2026-11-28d.
