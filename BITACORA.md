@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.71** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.72** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -149,7 +149,7 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
   - «**Si no** mejor la otra semana» se tomaba como «sí, apártalo» y le apartó el sábado 8 a. m. → `esSi` ya no acepta un sí seguido de no / mejor / pero / sino ni que hable de otro día.
   - «Yeraldin Rangel **mi reina**» quedaba como nombre «… Mi» y la saludaba «Hola Mi» → `sinCarino` quita los cariños del nombre («mi reina», «mija», «mi amor», «gracias»…); la primera palabra se respeta («Bella Ruiz»).
 - **🎓 Examen del cerebro** (`vps/banco/examen.js` + `banco/examen/casos.jsonl`): 18 casos reales anonimizados con la acción correcta (y las prohibidas: «Si no mejor la otra semana» NUNCA aparta). En el cartero: **`/ia examen`** corre el cerebro de verdad en `agendador-ia` y da la nota (meta: 85/100 para pasar a `/ia activo`). Cuesta menos de 1 centavo de dólar.
-- **Examen automático** (Alex: «¿por qué tengo que escribir examen? si te tengo a ti para eso»): el cartero corre el examen **solo**, una vez por versión, apenas Mary nueva responde en `/salud`. Le manda la nota a Alex por Telegram y sube el resultado (sin claves) a la copia privada `agendador-epic-copia/agendador/examen/`, para que Claude lo lea sin pedirle nada. `/ia examen` sigue para correrlo a mano.
+- **3.72 · Examen automático** (salió primero con el mismo nombre 3.71 y Alex no podía distinguirlo: «cambia el número»; ahora es la 3.72) (Alex: «¿por qué tengo que escribir examen? si te tengo a ti para eso»): el cartero corre el examen **solo**, una vez por versión, apenas Mary nueva responde en `/salud`. Le manda la nota a Alex por Telegram y sube el resultado (sin claves) a la copia privada `agendador-epic-copia/agendador/examen/`, para que Claude lo lea sin pedirle nada. `/ia examen` sigue para correrlo a mano.
 - **Pendiente sin verificar:** a una clienta se le canceló una cita después de «Ok gracias» (30-nov). Falta mirar `/registro` del VPS: los casos guardados no alcanzan para saber la causa.
 - Banco: 15 pruebas nuevas (escenarios del cerebro con IA falsa, `esSi`, `sinCarino`, herramienta, examen). Total 237 normal y también «como VPS» (sin fallas).
 
