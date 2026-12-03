@@ -938,3 +938,11 @@ test('3.76 · 📸 clasificarFoto: manda la imagen a Claude y solo acepta pago /
   r = await IA.crear({ cliente: falso('quien sabe') }).clasificarFoto({ base64: 'QUJD', mime: 'image/heic', texto: '' });
   assert.equal(r.ok, false); assert.equal(pedido.messages[0].content[0].source.media_type, 'image/jpeg');
 });
+test('3.77 · 🔒 Casos sin nombres: «¡Perfecto, Geraldine!», el negocio sin tilde y «tu cita en X quedó»', () => {
+  const B = require('../principal')._banco;
+  assert.equal(B.anonimizar('¡Perfecto, Geraldine! Te esperamos', []), '¡Perfecto, «Nombre»! Te esperamos');
+  assert.equal(B.anonimizar('Tu cita en Estetica MC quedó registrada', []), 'Tu cita en «Negocio» quedó registrada');
+  assert.equal(B.anonimizar('hablo con Estetica', ['Estética Mc']), 'hablo con «Nombre»');
+  assert.equal(B.anonimizar('¡Gracias, Ana María! Nos vemos', []), '¡Gracias, «Nombre»! Nos vemos');
+  assert.equal(B.anonimizar('Listo, quedó apartada para hoy', []), 'Listo, quedó apartada para hoy', 'no borra palabras normales');
+});

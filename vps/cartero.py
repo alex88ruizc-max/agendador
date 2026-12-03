@@ -230,6 +230,56 @@ def subir_copia(nombre, texto, mensaje):
     if s1 == 200 and r1.get('sha'): cuerpo['sha'] = r1['sha']
     s2, _ = gh_copia('PUT', '/contents/' + nombre, cuerpo)
     return s2 in (200, 201)
+# 🧹 3.77 · REVISIÓN DE ESPACIO (Alex, 2-dic: «revisa el VPS en tu parte y dime qué puedes borrar, ojo sin tocar Epic»).
+#    SOLO MIRA y SOLO lo del agendador: ~/agendador, nuestras imágenes, volúmenes, contenedores y registros. No borra NADA.
+#    Lo sube (sin claves) a la copia privada (agendador/vps/espacio-AAAA-MM-DD.txt) para que Claude proponga qué borrar.
+#    Del resto del servidor solo dice el total del disco (sin nombres de nadie).
+def _kb(ruta):
+    for cmd in (['sudo', '-n', 'du', '-sk', ruta], ['du', '-sk', ruta]):   # sin pedir clave; si sudo no deja, sin sudo
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if (r.stdout or '').split(): return int(r.stdout.split()[0])
+        except Exception: pass
+    return 0
+def _mb(kb): return (str(round(kb / 1024 / 1024, 2)) + ' GB') if kb >= 1024 * 1024 else (str(round(kb / 1024, 1)) + ' MB')
+def revisar_espacio():
+    L = ['🧹 Espacio del AGENDADOR (solo mira: no borré nada · Epic y los demás no se miran)', '']
+    try:
+        r = subprocess.run(['df', '-k', '/'], capture_output=True, text=True, timeout=30).stdout.split('\n')[1].split()
+        L.append('💽 Disco del servidor: ' + _mb(int(r[2])) + ' usados de ' + _mb(int(r[1])) + ' (' + r[4] + '), libres ' + _mb(int(r[3])))
+    except Exception: pass
+    L.append('\n📁 ~/agendador (lo más pesado primero):')
+    filas = []
+    for f in os.listdir(AQUI):
+        filas.append((_kb(os.path.join(AQUI, f)), f + ('/' if os.path.isdir(os.path.join(AQUI, f)) else '')))
+    for kb, f in sorted(filas, reverse=True)[:15]: L.append('  ' + _mb(kb) + ' · ' + f)
+    dat = os.path.join(AQUI, 'datos')
+    if os.path.isdir(dat):
+        L.append('\n📁 ~/agendador/datos:')
+        for kb, f in sorted([(_kb(os.path.join(dat, f)), f) for f in os.listdir(dat)], reverse=True)[:15]: L.append('  ' + _mb(kb) + ' · ' + f)
+    en_uso = set(dk('inspect', '-f', '{{.Image}}', n) for n in NUESTROS if dk('ps', '-a', '-q', '--filter', 'name=^' + n + '$'))
+    L.append('\n🐳 Imágenes del agendador:')
+    for l in dk('images', '--no-trunc', '--format', '{{.Repository}}|{{.Tag}}|{{.ID}}|{{.Size}}|{{.CreatedSince}}').split('\n'):
+        p = l.split('|')
+        if len(p) < 5 or not (p[0].startswith('agendador') or p[0] in ('waha-agendador', 'oido-agendador')): continue
+        L.append('  ' + ('🟢 en uso' if p[2] in en_uso else '⚪ SIN USO') + ' · ' + p[0] + ':' + p[1] + ' · ' + p[3] + ' · ' + p[4])
+    colg = [x for x in dk('images', '-q', '-f', 'dangling=true', '-f', 'label=com.docker.compose.project=agendador-ia').split('\n') if x]
+    L.append('  Imágenes viejas sin nombre del agendador (de compilaciones anteriores): ' + str(len(colg)))
+    L.append('\n📦 Volúmenes del agendador: ' + (', '.join(x for x in dk('volume', 'ls', '-q', '-f', 'label=com.docker.compose.project=agendador-ia').split('\n') if x) or 'ninguno'))
+    L.append('\n📜 Registros (logs) de nuestros contenedores:')
+    for n in NUESTROS:
+        lp = dk('inspect', '-f', '{{.LogPath}}', n)
+        if lp: L.append('  ' + _mb(_kb(lp)) + ' · ' + n)
+    sl = sueltos(); L.append('\n🧩 Contenedores sueltos del agendador: ' + (str(len(sl)) + ' (se quitan con /limpiar)' if sl else 'ninguno'))
+    txt, _ = limpiar_secretos('\n'.join(L))
+    return txt
+_ESPACIO = {'dia': ''}
+def espacio_auto():
+    b = time.gmtime(time.time() - 5 * 3600); hoy = time.strftime('%Y-%m-%d', b)
+    if _ESPACIO['dia'] == hoy or b.tm_hour < 18: return
+    _ESPACIO['dia'] = hoy
+    try: subir_copia('agendador/vps/espacio-' + hoy + '.txt', revisar_espacio(), 'espacio del agendador ' + hoy)
+    except Exception as e: print('espacio:', e, flush=True)
 def examen_auto():
     if not env_valor('ANTHROPIC_API_KEY') or time.time() - _EXAMEN['t'] < 600: return ''
     _EXAMEN['t'] = time.time()
@@ -247,6 +297,14 @@ def examen_auto():
     try: subir_copia('agendador/examen/' + ver + '-' + time.strftime('%Y-%m-%d') + '.txt', out, 'examen del cerebro ' + ver)
     except Exception as e: print('examen:', e, flush=True)
     return ('🎓 Examen automático del cerebro (' + ver + ')\n\n' + out)[-3800:]
+# 🔒 3.77 · caso real (2-dic): en los casos se colaron «¡Perfecto, Geraldine!» y «tu cita en Estetica MC quedó». Repaso al subir (el bot ya los tapa desde la 3.77).
+VOCATIVO = re.compile(r'((?:^|[^\wáéíóúñÁÉÍÓÚÑ])(?:[Pp]erfect[oa]|[Ll]ist[oa]|[Cc]laro|[Gg]enial|[Hh]ola|[Gg]racias|[Dd]ale|[Vv]ale|[Cc]on gusto)\s*,\s*)([A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,})?)')
+NEGOCIO_EN = re.compile(r'(\b(?:cita|reserva|turno)\s+(?:en|con|de)\s+)([A-ZÁÉÍÓÚÑ][^\n.:!?•|"]{1,40}?)(\s+(?:qued[oó]|fue|est[aá])(?![a-záéíóúñ]))')
+def limpiar_casos(datos):
+    t = datos.decode('utf-8', 'replace')
+    t = VOCATIVO.sub(lambda m: m.group(1) + '«Nombre»' if m.group(2).split()[0].lower() not in ('te', 'tu', 'tus', 'te', 'ya', 'que', 'qué', 'por', 'para', 'con') else m.group(0), t)
+    t = NEGOCIO_EN.sub(r'\1«Negocio»\3', t)
+    return t.encode('utf-8')
 def casos_subir(forzar=False):
     import hashlib, base64
     if not GH_TOKEN: return '⚠️ Falta GH_TOKEN'
@@ -259,7 +317,7 @@ def casos_subir(forzar=False):
     if s0 != 200 or r0.get('private') is not True: return '🚫 Casos: el repositorio de copia no existe o NO es privado. No subí nada.'
     rama = r0.get('default_branch') or 'main'; subidos, total = 0, 0
     for f in L:
-        datos = open(os.path.join(carpeta, f), 'rb').read(); total += datos.count(b'\n')
+        datos = limpiar_casos(open(os.path.join(carpeta, f), 'rb').read()); total += datos.count(b'\n')   # 3.77: repaso de nombres antes de subir
         h = hashlib.sha1(b'blob ' + str(len(datos)).encode() + b'\0' + datos).hexdigest()
         if _CASOS['h'].get(f) == h: continue
         nombre = 'agendador/casos/' + f
@@ -487,6 +545,10 @@ def atender(m):
         except Exception as e: decir('No se pudo: ' + str(e))
     elif texto.startswith('/auditoria') or texto.startswith('/auditoría'): decir(auditoria())
     elif texto.startswith('/limpiar'): decir(limpiar())
+    elif texto.startswith('/espacio'):   # 3.77: cuánto ocupa lo del agendador (solo mira; no borra)
+        x = revisar_espacio(); decir(x[-3800:])
+        try: subir_copia('agendador/vps/espacio-' + time.strftime('%Y-%m-%d', time.gmtime(time.time() - 5 * 3600)) + '.txt', x, 'espacio del agendador')
+        except Exception as e: print('espacio:', e, flush=True)
     elif texto.startswith('/casos'): decir(casos_subir(True) or 'sin novedad')   # 3.68
     elif texto.startswith('/epicvivo'): decir(espejo_epic(True) or 'sin novedad')   # 3.61: revisar YA la copia en vivo
     elif texto.startswith('/epicmd'): cmd_epicmd(texto)   # 3.60: solo mirar
@@ -652,6 +714,8 @@ def main():
         except Exception as e: print('examen:', e, flush=True)
         try: examen_diario()   # 3.73: seguimiento diario (7 p. m. Bogotá) para el informe de las 8 p. m.
         except Exception as e: print('examen diario:', e, flush=True)
+        try: espacio_auto()   # 3.77: una vez al día (desde las 6 p. m.) la revisión de espacio del agendador, para el informe
+        except Exception as e: print('espacio:', e, flush=True)
         try:
             r = tg('getUpdates', {'offset': pos, 'timeout': 50, 'allowed_updates': ['message']}, timeout=70)
             for u in r.get('result', []):

@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.76** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.77** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,19 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-03 · agendador-ia-3.77 · 🤒 aviso «no puede ir» · 📎 links al dueño · 🔒 casos sin nombres · 🧹 revisión de espacio
+- **Alex** dijo «sí» a las correcciones de los informes del 1 y 2-dic, y «revisa el VPS en tu parte y dime qué puedes borrar, ojo sin tocar Epic».
+- **Informes:** examen 100 (1-dic) y 88,9 (2-dic, misma versión: la IA no responde siempre igual). Cerebro activo: 7–11 consultas al día, ≈ US$0,002.
+- **🤒 «No voy a poder ir»** (caso real 2-dic: «amanecí con vómito», la cita de las 6 p. m. seguía activa y el dueño no sabía): `NO_VOY` + `avisoNoVa` → al WhatsApp de avisos del dueño le llega «🤒 Fulana dice que no puede ir a su cita · Hoy 6:00 p. m. · «…» · La cita sigue activa». Una vez por cita al día. La cita NO se cancela sola.
+- **💬 Conversación personal:** si el cerebro venía hablando con la clienta (30 min) y sigue contando algo que no es pedir cita, las reglas ya no la interrumpen con el saludo y la cita. Regla nueva del cerebro: en lo personal responde él («responder»), no «reglas».
+- **📎 Links de referencia** (Instagram, TikTok, Facebook, Pinterest, YouTube): como una foto → «Déjame preguntarle al negocio» + aviso al dueño (antes: «no puedo abrir enlaces»).
+- **Cerebro (reglas del prompt):** lo que no es de citas (cobros, deudas, cuotas, asuntos personales con el dueño) → «dueno» (caso 1-dic: le habló del abono); nunca dice si hay o no cupos (caso 1-dic: «hoy ya no tenemos cupos» sin verlos); «listo / dale / bueno» frente a una sola opción = elegirla; «bueno para el miércoles» = cupos de ese día.
+- **🔒 Casos sin nombres** (caso 2-dic: se colaron el nombre de una clienta y el del negocio): `anonimizar` busca los nombres sin importar tildes, usa también el nombre de la cita, tapa «¡Perfecto, Fulana!» y «tu cita en X quedó». El cartero repasa lo mismo al subir (`limpiar_casos`). Los casos ya subidos se limpiaron a mano en la copia privada (30-nov y 2-dic).
+- **Casos bien marcados:** la marca «cerebro:…» solo se pone cuando el cerebro de verdad actuó.
+- **🧹 Revisión de espacio (cartero `revisar_espacio`, `/espacio`):** SOLO MIRA y SOLO lo del agendador: ~/agendador y datos, nuestras imágenes (en uso / sin uso), imágenes viejas sin nombre del agendador, volúmenes, registros de nuestros contenedores y sueltos. Del servidor solo el total del disco. No borra nada. Una vez al día (desde las 6 p. m.) la sube a la copia privada (`agendador/vps/espacio-AAAA-MM-DD.txt`) para que Claude proponga qué borrar. Borrar algo será otro paso, con el «sí» de Alex.
+- **Examen:** 6 casos reales nuevos (E19–E24). Banco: 249 normal.
+- Trae lo de la 3.76 (la IA mira si la foto es un pago).
 
 ### 2026-12-01 · agendador-ia-3.76 · 📸 la IA mira si la foto es un pago
 - **Alex:** preguntó por qué decía que el cerebro «no puede ver fotos» (Claude sí puede; era Mary la que no le pasaba la foto). Eligió la opción B: «ve la foto solo para saber si es un pago; vi varios screenshots tomados como pago y no lo eran».

@@ -1809,3 +1809,33 @@ test('3.76 · 📸 La foto de un diseño sin texto → al dueño como diseño; c
   const F = mundoFoto('otra', 'apagado'); await llega(fotoMsg('')); assert.equal(F.fotos.length, 0); assert.ok(W.gas.includes('proof'));
   finFoto();
 });
+
+// ---------- 🤒 3.77 · casos reales del 1 y 2-dic ----------
+test('3.77 · 🤒 «no voy a poder ir hoy, amanecí con vómito» → al dueño le llega el aviso (una vez) y la cita NO se cancela', async () => {
+  mundoNuevo(); W.bot = { avisos: { activo: true, numero: '573001234000' } };
+  W.citas[CLIENTE] = [{ code: 'R-AAA111', dia: 'Hoy', hora: '6:00 p. m.', servicio: 'Masaje reductor', con: 'Lina', status: 'confirmed', link: NEGOCIO.link, nombre: 'Camila' }];
+  await llega(wahaMsg(CLIENTE, 'hola no voy a poder ir hoy, amanecí con vómito'));
+  await new Promise((ok) => setTimeout(ok, 30));
+  const d = W.enviados.filter((x) => x.a === '573001234000'); assert.equal(d.length, 1); assert.match(d[0].texto, /no puede ir a su cita/); assert.match(d[0].texto, /Hoy · 6:00 p\. m\./);
+  assert.ok(!W.gas.includes('cancelar'), 'no se canceló sola');
+  await new Promise((ok) => setTimeout(ok, 5)); await llega(wahaMsg(CLIENTE, 'me siento muy mal')); await new Promise((ok) => setTimeout(ok, 30));
+  assert.equal(W.enviados.filter((x) => x.a === '573001234000').length, 1, 'una sola vez por cita al día');
+  W.bot = {};
+});
+test('3.77 · 📎 Un link de Instagram como referencia → al dueño (antes: «no puedo abrir enlaces»)', async () => {
+  mundoNuevo(); W.bot = { avisos: { activo: true, numero: '573001234000' } };
+  await llega(wahaMsg(CLIENTE, 'https://www.instagram.com/p/abc123/ así las quiero'));
+  assert.ok(W.enviados.some((x) => x.a === CLIENTE && /preguntarle al negocio/.test(x.texto)));
+  assert.ok(W.enviados.some((x) => x.a === '573001234000' && /link de referencia/.test(x.texto)));
+  W.bot = {};
+});
+test('3.77 · 💬 Si el cerebro venía conversando algo personal, las reglas no interrumpen con el saludo y el menú', async () => {
+  let n = 0;
+  mundoCerebro(() => (++n === 1 ? { accion: 'responder', texto: 'Ay, qué pena, cuídate mucho 🙏' } : { accion: 'reglas', texto: '' }));
+  await llega(wahaMsg(CLIENTE, 'estoy muy enferma hoy, no sé qué me pasa')); assert.match(ultimo().texto, /cuídate/);
+  const k = W.enviados.length, sil = P.CFG.silencioMin; P.CFG.silencioMin = 0; await new Promise((ok) => setTimeout(ok, 3100));
+  await llega(wahaMsg(CLIENTE, 'llegué a la casa y no aguantaba más, qué cosa tan fea')); P.CFG.silencioMin = sil;
+  assert.equal(W.enviados.filter((x) => x.a === CLIENTE).length, W.enviados.slice(0, k).filter((x) => x.a === CLIENTE).length, 'sin el saludo frío');
+  assert.ok(B.ultimos.some((x) => /no la interrumpo con el menú/.test(x.que)));
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
