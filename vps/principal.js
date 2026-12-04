@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const T = require('./textos'), C = require('./correo'), E = require('./estado'), A = require('./asistente');
 
-const VERSION = 'agendador-ia-3.77';
+const VERSION = 'agendador-ia-3.78';
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 const CFG = {
   puerto: parseInt(env('PUERTO', '3060'), 10),
@@ -607,7 +607,9 @@ function anonimizar(t, nombres) {
   (nombres || []).filter((n) => n && String(n).trim().length >= 3).sort((a, b) => String(b).length - String(a).length).forEach((n) => {
     String(n).trim().split(/\s+/).concat([String(n).trim()]).filter((p) => p.length >= 3).forEach((p) => { x = x.replace(new RegExp('(^|[^\\p{L}])' + patronNombre(p) + '(?![\\p{L}])', 'giu'), '$1«Nombre»'); });
   });
-  x = x.replace(/«Nombre»(?:\s+\p{Lu}\p{Ll}{2,})+/gu, '«Nombre»');   // 3.77: el apellido o segundo nombre que sigue
+  x = x.replace(/«Nombre»(?:\s+\p{Lu}\p{Ll}{2,})+/gu, '«Nombre»');
+  // 3.78 · caso real (3-dic): «[número] | luz granados | 33 | Veci» → un mensaje con un teléfono suele traer nombre y datos: se tapan las palabras de esa línea
+  x = x.split('\n').map((ln) => (/\[número\]|«número»|\+?\d[\d\s.-]{6,}\d/.test(ln) ? ln.replace(/\p{L}{3,}/gu, (w) => (COMUNES.has(w.toLowerCase()) || /^(número|correo|nombre|link|código)$/i.test(w) ? w : '«dato»')) : ln)).join('\n');   // 3.77: el apellido o segundo nombre que sigue
   return x.replace(/https?:\/\/\S+/gi, '«link»').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '«correo»').replace(/\bR-?[A-Z0-9]{6}\b/g, '«código»')
     .replace(/(\+?\d[\d\s.-]{6,}\d)/g, '«número»').replace(/\b\d{7,}\b/g, '«número»').slice(0, 800);
 }
@@ -704,9 +706,8 @@ async function respuestaIA(neg, c, k, info) {
   if (r.accion === 'responder') { CASO_VIA.set(k, 'ia'); await escribir(neg, c.tel, r.texto); de('respondió'); return true; }
   if (r.accion === 'dueno') {
     await escribir(neg, c.tel, r.texto || 'Déjame confirmarlo con el negocio y te aviso por aquí 🙏');
-    const av = botDe(neg).avisos || {};
-    if (av.activo && av.numero) await escribir(neg, av.numero, '🤔 *Un cliente pregunta algo que tu asistente no sabe*\n' + (ASIS.cliente(k).nombre || info.cliente || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + (r.preguntaDueno || texto).slice(0, 300) + '»\n\nRespóndele tú por WhatsApp. Si es algo que se repite, agrégalo en tu panel › WhatsApp Bot › «Lo que tu asistente debe saber».').catch((e) => log('aviso IA', e.message));
-    de('lo pasó al dueño' + (av.activo ? '' : ' (sin número de avisos: queda en el registro)') + ': «' + (r.preguntaDueno || texto).slice(0, 120) + '»'); return true;
+    const ok = await avisarDueno(neg, c, k, r.preguntaDueno || texto, ASIS.cliente(k).nombre || info.cliente);
+    de('lo pasó al dueño' + (ok ? '' : ' (sin número de avisos: queda en el registro)') + ': «' + (r.preguntaDueno || texto).slice(0, 120) + '»'); return true;
   }
   // agendar · cupos · cancelar · cambiar → el flujo de siempre, con sus listas y revisiones
   const frase = { agendar: 'quiero agendar una cita', cupos: 'qué cupos hay hoy', cancelar: 'quiero cancelar mi cita', cambiar: 'quiero cambiar mi cita' }[r.accion];
@@ -740,10 +741,28 @@ async function libretaCliente(neg, c, k) {
   const fav = Object.values(cl.combos || {}).sort((a, b) => b.n - a.n)[0];
   return { nombre: cl.nombre || cl.nombreWa || '', visitas: cl.visitas || 0, habitual: fav ? fav.servicio + (fav.con ? ' con ' + fav.con : '') + ' (' + fav.n + ' vez/veces)' : '', citas };
 }
+// 🔔 3.78 · caso real (3-dic): un vecino que vendía almuerzos escribió 7 veces y al dueño le llegaron varios avisos seguidos del mismo chat.
+//    Ahora: máximo UN aviso al dueño por chat cada 2 horas. Lo que llegue en medio se guarda y va junto en un solo aviso al cumplirse las 2 h.
+const AVISO_CADA = 2 * 3600000;
+async function avisoAlDueno(neg, c, k, texto) {
+  const av = (await botFresco(neg, 10 * 60000)).avisos || {};
+  if (!(av.activo && av.numero)) return false;
+  MEM.avisoDueno = MEM.avisoDueno || {}; const x = MEM.avisoDueno[k] = MEM.avisoDueno[k] || { t: 0, pend: [] };
+  if (Date.now() - x.t < AVISO_CADA) { x.pend.push(String(texto).slice(0, 300)); if (x.pend.length > 8) x.pend.shift(); x.bid = neg.bid; x.tel = c.tel; memGuardar(); anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '🔔 aviso al dueño guardado (ya se le avisó de este chat hace menos de 2 h; va junto después)' }); return true; }
+  x.t = Date.now(); x.pend = []; memGuardar();
+  await escribir(neg, av.numero, texto).catch((e) => log('aviso dueño', e.message));
+  return true;
+}
+async function tickAvisosDueno() {
+  for (const [k, x] of Object.entries(MEM.avisoDueno || {})) {
+    if (!x.pend || !x.pend.length || Date.now() - x.t < AVISO_CADA) continue;
+    const neg = negocios().find((n) => n.bid === x.bid); if (!neg) { delete MEM.avisoDueno[k]; continue; }
+    const av = (await botFresco(neg, 10 * 60000)).avisos || {}; const L = x.pend; x.pend = []; x.t = Date.now(); memGuardar();
+    if (av.activo && av.numero) await escribir(neg, av.numero, '📝 *Más mensajes del mismo chat* (…' + String(x.tel || '').slice(-4) + ', en las últimas 2 horas):\n\n' + L.map((t, i) => { const p = t.split('\n').filter(Boolean); return (i + 1) + '. ' + p[0].replace(/\*/g, '') + (p[1] ? '\n   ' + p[1] : ''); }).join('\n')).catch((e) => log('aviso dueño', e.message));
+  }
+}
 async function avisarDueno(neg, c, k, pregunta, nombre) {
-  const av = botDe(neg).avisos || {};
-  if (av.activo && av.numero) await escribir(neg, av.numero, '🤔 *Un cliente pregunta algo que tu asistente no sabe*\n' + (nombre || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(pregunta).slice(0, 300) + '»\n\nRespóndele tú por WhatsApp. Si es algo que se repite, agrégalo en tu panel › WhatsApp Bot › «Lo que tu asistente debe saber».').catch((e) => log('aviso IA', e.message));
-  return !!(av.activo && av.numero);
+  return avisoAlDueno(neg, c, k, '🤔 *Un cliente pregunta algo que tu asistente no sabe*\n' + (nombre || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(pregunta).slice(0, 300) + '»\n\nRespóndele tú por WhatsApp. Si es algo que se repite, agrégalo en tu panel › WhatsApp Bot › «Lo que tu asistente debe saber».');
 }
 // lo que sabe del negocio: lo del panel (Firestore); si la base no responde, el catálogo de Google (servicios y precios) para no quedar ciego
 async function contextoCerebro(neg) {
@@ -787,8 +806,8 @@ async function fotoEsPago(neg, c, k, b64) {
 async function fotoAlDueno(neg, c, k, texto, tipo) {
   const otra = tipo === 'otra';
   await escribir(neg, c.tel, tipo === 'link' ? '📎 Recibido. Déjame preguntarle al negocio y te aviso por aquí 🙏' : otra ? '📷 Recibido. Se lo paso al negocio y te responden por aquí 🙏' : '📷 Recibido. Déjame preguntarle al negocio si te lo pueden hacer y te aviso por aquí 🙏');
-  const cl = ASIS.cliente(k), av = (await botFresco(neg, 10 * 60000)).avisos || {};
-  if (av.activo && av.numero) await escribir(neg, av.numero, (tipo === 'link' ? '📎 *Un cliente mandó un link de referencia*\n' : otra ? '📷 *Un cliente mandó una imagen (no es un pago)*\n' : '📷 *Un cliente mandó una foto y pregunta si se la pueden hacer*\n') + (cl.nombre || cl.nombreWa || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(texto || '').slice(0, 200) + '»\n\nMira la foto en el chat del negocio y respóndele tú.').catch((e) => log('aviso foto', e.message));
+  const cl = ASIS.cliente(k);
+  const av = { activo: await avisoAlDueno(neg, c, k, (tipo === 'link' ? '📎 *Un cliente mandó un link de referencia*\n' : otra ? '📷 *Un cliente mandó una imagen (no es un pago)*\n' : '📷 *Un cliente mandó una foto y pregunta si se la pueden hacer*\n') + (cl.nombre || cl.nombreWa || 'Cliente') + ' (…' + c.tel.slice(-4) + '): «' + String(texto || '').slice(0, 200) + '»\n\nMira la foto en el chat del negocio y respóndele tú.') }; av.numero = av.activo;
   anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: (tipo === 'link' ? '📎 link de referencia' : '📷 foto') + ' con pregunta («' + String(texto || '').slice(0, 60) + '») → al dueño' + (av.activo && av.numero ? '' : ' (sin número de avisos: queda en el registro)') });
   MEM.chats[k] = { t: Date.now(), firma: 'foto-dueno' }; memGuardar();
 }
@@ -809,6 +828,7 @@ async function cerebro(neg, c, k, ca) {
   if (r.gasto) { IA_USO.entrada += r.gasto.entrada; IA_USO.cache += r.gasto.cache; IA_USO.salida += r.gasto.salida; }
   if (!r.ok) { de('falló (' + r.motivo + '): siguen las reglas'); return null; }
   IA_USO.cerebro = IA_USO.cerebro || {}; IA_USO.cerebro[r.accion] = (IA_USO.cerebro[r.accion] || 0) + 1;
+  if (r.noCliente) { MEM.noCliente = MEM.noCliente || {}; MEM.noCliente[k] = Date.now(); memGuardar(); de('dice que NO es cliente: después de esta respuesta se queda callado 12 h en este chat'); }
   const t = A.sinTilde(texto).toLowerCase();
   const via = 'cerebro:' + r.accion + (r.opcion ? ' ' + r.opcion : '') + (r.fecha ? ' ' + r.fecha : '') + (r.hora ? ' ' + r.hora : '');   // 3.73: el caso guardado dice qué decidió (para el seguimiento diario)
   const correr = async (extra) => ASIS.manejar(neg, Object.assign({}, ca, { rowId: '' }, extra));
@@ -842,7 +862,7 @@ async function cerebro(neg, c, k, ca) {
     else if (fechaOk) frase = 'que cupos hay el ' + ddmm(r.fecha);
     else if (r.accion === 'agendar') frase = 'quiero agendar' + (sv ? ' ' + sv.nombre : '');
     else frase = 'que cupos hay hoy';
-    CASO_VIA.set(k, via); await puente();
+    CASO_VIA.set(k, via); if (['cancelar', 'cambiar'].includes(r.accion)) await puente();   // 3.78: con agendar/cupos sin frase de puente: la lista dice el día de verdad (caso 3-dic: «para hoy jueves» y salió el viernes)
     const res = await correr({ texto: frase });
     if (!res) { if (!r.texto) return null; de(r.accion + ': el flujo no aplicaba (solo la frase)'); return 'cerebro: respondió'; }
     de('→ ' + r.accion + ' («' + frase + '»)'); return 'cerebro: ' + r.accion;
@@ -912,6 +932,9 @@ async function atenderMensaje(c, neg) {
   // 🤒 3.77 · caso real (2-dic): «no voy a poder ir hoy, amanecí con vómito» → la cita seguía activa y el dueño no se enteraba. Ahora le llega un aviso
   //    (la cita NO se cancela sola; el bot le sigue respondiendo a la clienta como siempre).
   if (!c.media && NO_VOY.test(tf)) avisoNoVa(neg, c, k).catch((e) => log('aviso no va', e.message));
+  // 🤫 3.78 · caso real (3-dic): un vecino que vendía almuerzos recibió 7 respuestas. Si el cerebro dijo que NO es cliente, el bot se calla 12 h
+  //    en ese chat (si escribe para pedir una cita o tocar una lista, vuelve a atender).
+  if (!c.rowId && MEM.noCliente && Date.now() - (MEM.noCliente[k] || 0) < 12 * 3600000 && !A.QUIERE_AGENDAR.test(tf) && !A.QUIERE_CUPOS.test(tf)) { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '🤫 no es cliente (lo dijo el cerebro): no respondo' }); return; }
   // 📸 foto del pago
   if (c.media) {
     est.fotos++;
@@ -1498,6 +1521,7 @@ function arrancarRelojes() {
   cada(60 * 60000, 'estadisticas', tickEstadisticas);   // 📊 3.37: el reporte se guarda en Google una vez por hora   // 3.33: «¿Seguimos con tu cita?» a los 30 min sin elegir nada   // 3.32: recordatorio de servicio (una vez al día, desde las 10:00)   // 2.5: cada 15 min (antes 5): el recordatorio sale igual con tiempo de sobra
   cada(60000, 'revis', tickRevisadas);
   cada(5000, 'wa', tickPedidosWa);
+  cada(10 * 60000, 'avisosDueno', tickAvisosDueno);   // 3.78: lo que quedó guardado para el dueño
 }
 
 // ---------- HTTP ----------
@@ -1533,5 +1557,5 @@ if (require.main === module) {
   servidor.listen(CFG.puerto, () => { log('👩‍💼 ' + VERSION + ' escuchando en ' + CFG.puerto + ' · modo ' + CFG.modo); negocios(); arrancarRelojes(); });
 }
 // 🧪 solo para el banco de escenarios (banco/escenarios.js): deja a Mary como recién encendida
-const _banco = { cerebro, quiereCerebro, CITAS_CL, anonimizar, casoAnotar, CASO_NEG, CASOS, IA_USO, respuestaIA, hilo, ponerIA: (x) => { IA_CLI = x; }, olvidarSinBotT: () => SINBOT_T.clear(), sinBotAlDia, negocios, atenderSoporte, soporteSesion, SOP_CFG, SOP_TIENDAS, memSoporte, ASIS, BOT, yaLoDije, memDicho: () => (MEM.dicho = MEM.dicho || {}), memHumano: () => MEM.humano, memRobot: () => (MEM.robot = MEM.robot || {}), memConv: () => (MEM.conv = MEM.conv || {}), tickRecordatorios, tickVolver, tickRetomar, tickEstadisticas, tickEstados, publicarGuia, publicarLlavePush, llavesPush, audienciaDe, AUDIENCIA, memLids: () => (MEM.lids = MEM.lids || {}), entregarAvisos, tickPedidosWa, memAvisoPago: () => (MEM.avisoPago = MEM.avisoPago || {}), avisados, botOff: BOT_OFF, apagarGlobal, botAlDia, botDe, memGuia: () => (MEM.guia = MEM.guia || {}), memStats: () => (MEM.stats = MEM.stats || {}), publicarEstado, alMensaje, alEventoConexion, ultimos, reiniciar() { CL = null; MEM.noVa = {}; CITAS_CL.clear(); MEM.soporte = { gente: {}, callado: {} }; SOP_CFG.t = 0; SOP_CFG.activo = false; SOP_TIENDAS.clear(); SOP_GENTE.L = {}; SOP_GENTE.t = 0; MEM.sinbotPanel = {}; SINBOT_T.clear(); MEM.volver = {}; MEM.stats = {}; MEM.piePrueba = {}; delete MEM.pushPublicada; MEM.lids = {}; MEM.lidAviso = {}; LID_NO.clear(); MEM.guia = {}; MEM.avisoPago = {}; avisados.clear(); leer.avisado = false; BOT_LEIDO.clear(); MEM.sinbot = {}; MEM.chats = {}; MEM.estados = {}; MEM.humano = {}; MEM.enviados = []; MEM.conv = {}; MEM.clientes = {}; MEM.conectados = {}; MEM.pendientesWa = {}; MEM.codigos = {}; MEM.robot = {}; MEM.dicho = {}; AGRUPA.clear(); ASIS._cat.clear(); BOT.clear(); CONTACTOS.clear(); AUDIENCIA.clear(); vinculando.clear(); delete MEM.revPend; ULT_ENVIO.clear(); VISTOS_ID.clear(); FILAS.clear(); ultimos.length = 0; negT = 0; } };
+const _banco = { memAvisoDueno: () => (MEM.avisoDueno = MEM.avisoDueno || {}), tickAvisosDueno, avisoAlDueno, cerebro, quiereCerebro, CITAS_CL, anonimizar, casoAnotar, CASO_NEG, CASOS, IA_USO, respuestaIA, hilo, ponerIA: (x) => { IA_CLI = x; }, olvidarSinBotT: () => SINBOT_T.clear(), sinBotAlDia, negocios, atenderSoporte, soporteSesion, SOP_CFG, SOP_TIENDAS, memSoporte, ASIS, BOT, yaLoDije, memDicho: () => (MEM.dicho = MEM.dicho || {}), memHumano: () => MEM.humano, memRobot: () => (MEM.robot = MEM.robot || {}), memConv: () => (MEM.conv = MEM.conv || {}), tickRecordatorios, tickVolver, tickRetomar, tickEstadisticas, tickEstados, publicarGuia, publicarLlavePush, llavesPush, audienciaDe, AUDIENCIA, memLids: () => (MEM.lids = MEM.lids || {}), entregarAvisos, tickPedidosWa, memAvisoPago: () => (MEM.avisoPago = MEM.avisoPago || {}), avisados, botOff: BOT_OFF, apagarGlobal, botAlDia, botDe, memGuia: () => (MEM.guia = MEM.guia || {}), memStats: () => (MEM.stats = MEM.stats || {}), publicarEstado, alMensaje, alEventoConexion, ultimos, reiniciar() { CL = null; MEM.noVa = {}; MEM.avisoDueno = {}; MEM.noCliente = {}; CITAS_CL.clear(); MEM.soporte = { gente: {}, callado: {} }; SOP_CFG.t = 0; SOP_CFG.activo = false; SOP_TIENDAS.clear(); SOP_GENTE.L = {}; SOP_GENTE.t = 0; MEM.sinbotPanel = {}; SINBOT_T.clear(); MEM.volver = {}; MEM.stats = {}; MEM.piePrueba = {}; delete MEM.pushPublicada; MEM.lids = {}; MEM.lidAviso = {}; LID_NO.clear(); MEM.guia = {}; MEM.avisoPago = {}; avisados.clear(); leer.avisado = false; BOT_LEIDO.clear(); MEM.sinbot = {}; MEM.chats = {}; MEM.estados = {}; MEM.humano = {}; MEM.enviados = []; MEM.conv = {}; MEM.clientes = {}; MEM.conectados = {}; MEM.pendientesWa = {}; MEM.codigos = {}; MEM.robot = {}; MEM.dicho = {}; AGRUPA.clear(); ASIS._cat.clear(); BOT.clear(); CONTACTOS.clear(); AUDIENCIA.clear(); vinculando.clear(); delete MEM.revPend; ULT_ENVIO.clear(); VISTOS_ID.clear(); FILAS.clear(); ultimos.length = 0; negT = 0; } };
 module.exports = { _banco, botNormal, frenoRobot, estadosQueTocan, atenderPedidoWa, sincronizarConectados, renovarQr, telEnAviso, deWaha, esWaha, debeResponder, alEventoConexion, tickPedidosWa, limpiarSinVincular, leerMensaje, atiende, PREGUNTA, numeroWa, ahoraLocal, enFila, yaVisto, quienVeEstados, CFG };

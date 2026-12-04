@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.77** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.78** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,15 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-04 · agendador-ia-3.78 · 🔔 avisos al dueño sin bombardear · 🤫 no clientes · 📅 día claro · 🔒 datos junto a un teléfono
+- **Informe 3-dic** (3.77 instalada): examen 97,9 (por versión 91,7); 24 consultas, US$0,0067; fotos «otra» 3 → al dueño (la 3.76 funciona). Alex: «sí» a las 5 correcciones.
+- **🔔 Avisos al dueño** (caso real: un vecino que vendía almuerzos escribió 7 veces): `avisoAlDueno` → máximo UN aviso por chat cada 2 horas (preguntas que no sabe, fotos, links). Lo que llega en medio se guarda y `tickAvisosDueno` (cada 10 min) lo manda junto en «📝 Más mensajes del mismo chat». El aviso «no puede ir» sigue aparte (una vez por cita al día).
+- **🤫 No clientes:** el cerebro tiene `no_cliente` (vecino, vendedor, domicilio, cobro, publicidad): responde una vez («Se lo paso al negocio») y el bot se calla 12 h en ese chat; si escribe para pedir cita o cupos, vuelve a atender.
+- **📅 Día claro** (caso real: «agendar cita hoy jueves» → el cerebro dijo «para hoy jueves» y la lista era del viernes): con agendar/cupos el cerebro ya no manda frase de puente; y si el día pedido no tiene cupos: «😕 Hoy ya no hay cupos. Te muestro mañana 👇» (antes no decía qué día mostraba). Falta el /registro para saber si hoy de verdad no había cupo.
+- **🔒 Privacidad** (caso real: «[número] | luz granados | 33 | Veci»): en una línea con un teléfono se tapan las palabras («dato»). El nombre ya se quitó a mano de la copia privada.
+- **Cerebro:** «ok / listo / gracias» sueltos → nada o una frase corta, sin ofrecer cambios.
+- Examen: E25–E26 (vecino). Banco: 254 normal.
 
 ### 2026-12-03 · agendador-ia-3.77 · 🤒 aviso «no puede ir» · 📎 links al dueño · 🔒 casos sin nombres · 🧹 revisión de espacio
 - **Alex** dijo «sí» a las correcciones de los informes del 1 y 2-dic, y «revisa el VPS en tu parte y dime qué puedes borrar, ojo sin tocar Epic».

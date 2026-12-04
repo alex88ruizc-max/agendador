@@ -39,6 +39,9 @@ Lo que sabes y lo que no:
 - En esta conversación no ves las fotos. Si el cliente mandó una foto (sale como «📷 [el cliente mandó una foto]») o pregunta «¿esta me la puedo hacer?», «¿cuánto vale esta?»,
   NUNCA digas que sí ni des un precio: usa "dueno" («Déjame preguntarle al negocio y te aviso»).
 - Si el mensaje no tiene que ver con citas del negocio (un cobro, una deuda, una cuota, un asunto personal con el dueño), NO respondas por el negocio: usa "dueno".
+- Si es CLARO que quien escribe no es un cliente (un vecino, alguien que vende almuerzos o productos, un domicilio, un cobro, publicidad):
+  responde una sola vez con "dueno" («Se lo paso al negocio») y marca "no_cliente": true. Si ya se lo pasaste al negocio y sigue escribiendo, usa "nada".
+- «ok», «listo», «gracias» sueltos: "nada" o una frase muy corta. No vuelvas a ofrecer cambios ni otra cita.
 - Si el cliente manda un link (Instagram, TikTok, un video) como referencia, usa "dueno" («Déjame preguntarle al negocio y te aviso»).
 - Tú no ves los cupos: NUNCA digas si hay o no hay cupos ni a qué hora. Usa "cupos" y di solo «Te muestro los horarios».
 - Si venías hablando de algo personal (está enferma, tuvo un problema) y sigue contando, responde tú ("responder"), corto y humano. No uses "reglas".
@@ -81,9 +84,10 @@ const HERRAMIENTA = {
       opcion: { type: 'string', description: 'Solo con accion=elegir: el id exacto de la opción de la <lista>. Vacío en los demás casos.' },
       servicio: { type: 'string', description: 'Con agendar/cupos: el nombre exacto del servicio que dijo (de <negocio>), o vacío.' },
       fecha: { type: 'string', description: 'Con agendar/cupos: AAAA-MM-DD del día que dijo, o vacío.' },
-      hora: { type: 'string', description: 'Con agendar/cupos: HH:MM (24 h) de la hora que dijo, o vacío.' }
+      hora: { type: 'string', description: 'Con agendar/cupos: HH:MM (24 h) de la hora que dijo, o vacío.' },
+      no_cliente: { type: 'boolean', description: 'true solo si es CLARO que quien escribe no es un cliente del negocio (vecino, vendedor, domicilio, cobro, proveedor, publicidad).' }
     },
-    required: ['accion', 'texto', 'pregunta_dueno', 'opcion', 'servicio', 'fecha', 'hora'],
+    required: ['accion', 'texto', 'pregunta_dueno', 'opcion', 'servicio', 'fecha', 'hora', 'no_cliente'],
     additionalProperties: false
   }
 };
@@ -173,7 +177,7 @@ function crear(o) {
     const f = String(x.fecha || '').trim(), h = String(x.hora || '').trim();
     return { ok: true, accion: x.accion, texto, preguntaDueno: String(x.pregunta_dueno || '').trim().slice(0, 400), gasto,
       opcion: String(x.opcion || '').trim().slice(0, 80), servicio: String(x.servicio || '').trim().slice(0, 80),
-      fecha: /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '', hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : '' };
+      fecha: /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '', hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : '', noCliente: x.no_cliente === true };
   }
   // 📸 3.76 · ¿ESTA FOTO ES UN PAGO? (Alex: «vi varios screenshots tomados como pago y no lo eran»). Solo clasifica: no le escribe a nadie.
   //    pago = comprobante de transferencia / consignación / Nequi / Bre-B / recibo de banco · diseno = foto de uñas, pestañas, peinado, referencia

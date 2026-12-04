@@ -1839,3 +1839,38 @@ test('3.77 · 💬 Si el cerebro venía conversando algo personal, las reglas no
   assert.ok(B.ultimos.some((x) => /no la interrumpo con el menú/.test(x.que)));
   P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
 });
+
+// ---------- 🔔 3.78 · casos reales del 3-dic ----------
+test('3.78 · 🔔 Un solo aviso al dueño por chat cada 2 horas; lo demás va junto después', async () => {
+  mundoCerebro({ accion: 'dueno', texto: 'Déjame confirmarlo con el negocio 🙏', preguntaDueno: 'pregunta' });
+  W.bot = { avisos: { activo: true, numero: '573001234000' } };
+  await llega(wahaMsg(CLIENTE, '¿hacen peeling de axilas?')); await new Promise((ok) => setTimeout(ok, 3100));
+  await llega(wahaMsg(CLIENTE, '¿y qué valor tiene cada sesión?'));
+  assert.equal(W.enviados.filter((x) => x.a === '573001234000').length, 1, 'un solo aviso');
+  assert.ok(B.ultimos.some((x) => /aviso al dueño guardado/.test(x.que)));
+  for (const x of Object.values(B.memAvisoDueno())) x.t -= 3 * 3600000;   // pasaron las 2 horas
+  W.bot = { avisos: { activo: true, numero: '573001234000' } }; await B.tickAvisosDueno();
+  const d = W.enviados.filter((x) => x.a === '573001234000'); assert.equal(d.length, 2); assert.match(d[1].texto, /Más mensajes del mismo chat/); assert.match(d[1].texto, /«pregunta»/); assert.ok(!/Respóndele tú/.test(d[1].texto), 'sin repetir las instrucciones');
+  W.bot = {}; P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.78 · 🤫 Si el cerebro dice que NO es cliente (vecino que vende almuerzos): responde una vez y después se calla', async () => {
+  const F = mundoCerebro((x) => (/agendar/.test(x.mensaje) ? { accion: 'agendar', texto: '' } : { accion: 'dueno', texto: 'Se lo paso al negocio 🙏', preguntaDueno: 'vecino', noCliente: true }));
+  await llega(wahaMsg(CLIENTE, 'Paga por nequi')); const n = W.enviados.filter((x) => x.a === CLIENTE).length; assert.equal(n, 1);
+  await new Promise((ok) => setTimeout(ok, 3100));
+  await llega(wahaMsg(CLIENTE, 'Veci me avisa para que los almuerzos no se enfríen'));
+  assert.equal(W.enviados.filter((x) => x.a === CLIENTE).length, 1, 'ya no responde'); assert.equal(F.pedidos.length, 1, 'ni gasta');
+  assert.ok(B.ultimos.some((x) => /no es cliente/.test(x.que)));
+  await new Promise((ok) => setTimeout(ok, 3100)); await llega(wahaMsg(CLIENTE, 'quiero agendar una cita')); assert.ok(W.enviados.filter((x) => x.a === CLIENTE).length > 1, 'si pide cita, vuelve a atender');
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+test('3.78 · 📅 Si el día pedido ya no tiene cupos, lo dice claro y nombra el día que muestra', async () => {
+  mundoNuevo(); P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 }; W.cupos[0].libres = []; W.cupos[0].horas = [];
+  await llega(wahaMsg(CLIENTE, 'hay cupos hoy?'));
+  assert.match(ultimo().texto, /Hoy ya no hay cupos\. Te muestro mañana 👇/);
+});
+test('3.78 · 🧠 Con agendar/cupos el cerebro ya no manda frase de puente (la lista dice el día de verdad)', async () => {
+  mundoCerebro({ accion: 'cupos', fecha: HOY, texto: 'Listo, para hoy jueves. Te muestro las opciones.' });
+  await llega(wahaMsg(CLIENTE, 'agendar cita hoy jueves'));
+  assert.ok(!W.enviados.some((x) => /para hoy jueves/.test(x.texto || ''))); assert.ok(ultimo().lista);
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});

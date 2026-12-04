@@ -905,13 +905,13 @@ test('3.71 · 💬 Los cariños no son parte del nombre y un «sí» con «no / 
 test('3.71 · 🧠 El cerebro: la herramienta trae la lista cerrada de acciones y los datos (opción, servicio, fecha, hora)', () => {
   const IA = require('../ia');
   assert.deepEqual(IA.ACCIONES, ['responder', 'elegir', 'agendar', 'cupos', 'cancelar', 'cambiar', 'dueno', 'nada', 'reglas']);
-  assert.deepEqual(IA.HERRAMIENTA.input_schema.required, ['accion', 'texto', 'pregunta_dueno', 'opcion', 'servicio', 'fecha', 'hora']);
+  assert.deepEqual(IA.HERRAMIENTA.input_schema.required, ['accion', 'texto', 'pregunta_dueno', 'opcion', 'servicio', 'fecha', 'hora', 'no_cliente']);
   assert.equal(IA.fechaLarga('2026-12-01'), 'Hoy es martes 1 de diciembre de 2026 (2026-12-01).');
   assert.match(IA.contextoCliente({ nombre: 'Ana', visitas: 3, habitual: 'Uñas press on (3 veces)' }), /Ha agendado 3.*\nLo de siempre: Uñas press on/);
 });
 test('3.71 · 🧠 El cerebro limpia lo que devuelve la IA (fecha u hora mal escritas no pasan)', async () => {
   const IA = require('../ia');
-  const falso = { messages: { create: async () => ({ stop_reason: 'tool_use', usage: {}, content: [{ type: 'tool_use', name: 'responder', input: { accion: 'cupos', texto: '', pregunta_dueno: '', opcion: '', servicio: 'Uñas', fecha: 'el martes', hora: '25:99' } }] }) } };
+  const falso = { messages: { create: async () => ({ stop_reason: 'tool_use', usage: {}, content: [{ type: 'tool_use', name: 'responder', input: { accion: 'cupos', texto: '', pregunta_dueno: '', opcion: '', servicio: 'Uñas', fecha: 'el martes', hora: '25:99', no_cliente: false } }] }) } };
   const r = await IA.crear({ cliente: falso }).pensar({ negocio: {}, clienteInfo: {}, historial: [], mensaje: 'y el martes?', hoy: '2026-12-01', flujo: { pregunta: '¿Qué día?', opciones: [{ id: 'dia:2026-12-02', titulo: 'Miércoles' }] } });
   assert.equal(r.accion, 'cupos'); assert.equal(r.fecha, ''); assert.equal(r.hora, ''); assert.equal(r.servicio, 'Uñas');
 });
@@ -945,4 +945,10 @@ test('3.77 · 🔒 Casos sin nombres: «¡Perfecto, Geraldine!», el negocio sin
   assert.equal(B.anonimizar('hablo con Estetica', ['Estética Mc']), 'hablo con «Nombre»');
   assert.equal(B.anonimizar('¡Gracias, Ana María! Nos vemos', []), '¡Gracias, «Nombre»! Nos vemos');
   assert.equal(B.anonimizar('Listo, quedó apartada para hoy', []), 'Listo, quedó apartada para hoy', 'no borra palabras normales');
+});
+test('3.78 · 🔒 Un mensaje con teléfono: se tapan las palabras de esa línea (nombres en minúscula, apellidos)', () => {
+  const B = require('../principal')._banco;
+  assert.equal(B.anonimizar('[número] | luz granados | 33 | Veci', []), '[número] | «dato» «dato» | 33 | «dato»');
+  assert.equal(B.anonimizar('mi número es 3001234567, gracias', []), 'mi número es «número», gracias');
+  assert.equal(B.anonimizar('quiero una cita mañana', []), 'quiero una cita mañana');
 });

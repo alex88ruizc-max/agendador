@@ -297,7 +297,7 @@ function crear(dep) {
     const D = (r.dias || []).filter((x) => x.libres && x.libres.length);
     if (!D.length) { fin(c.k); return dep.texto(neg, c.tel, (pre || '') + T.sinCupos(r)); }
     let d = D.find((x) => x.date === pedida), aviso = '';
-    if (!d) { const cual = pedida === h ? 'Hoy' : ((r.dias || []).find((x) => x.date === pedida) || {}).dia || 'Ese día'; d = D.find((x) => x.date > pedida) || D[0]; aviso = '😕 ' + cual + ' ya no hay cupos.\n'; }
+    if (!d) { const cual = pedida === h ? 'Hoy' : ((r.dias || []).find((x) => x.date === pedida) || {}).dia || 'Ese día'; d = D.find((x) => x.date > pedida) || D[0]; aviso = '😕 ' + cual + ' ya no hay cupos. Te muestro ' + (d.dia === 'Mañana' ? 'mañana' : 'el ' + String(d.dia || '').charAt(0).toLowerCase() + String(d.dia || '').slice(1)) + ' 👇\n'; }   // 3.78: dice claro qué día muestra
     return horasCupos(neg, c, Object.assign({}, base || {}, { paso: 'horaCupos', ids: [], dias: D.map((x) => ({ date: x.date, dia: x.dia, n: x.libres.length })), link: r.link, negocio: r.negocio }), d, (pre || '') + aviso);
   }
   async function horasCupos(neg, c, conv, d, pre) {
