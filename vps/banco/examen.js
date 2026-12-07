@@ -17,7 +17,8 @@ function fechaEsperada(x, hoy) {
 }
 // una tienda de estética de ejemplo (como la de los casos)
 const NEGOCIO = { link: 'https://tuagenda.vip/index.html?b=ejemplo', st: { businessName: 'Estética de ejemplo', businessType: 'estetica', depositAmountCOP: 20000, paymentMethods: [{ label: 'Bancolombia' }, { label: 'Nequi' }], rescheduleMinHours: 3,
-  businessHours: { 1: [{ open: '08:00', close: '19:00' }], 2: [{ open: '08:00', close: '19:00' }], 3: [{ open: '08:00', close: '19:00' }], 4: [{ open: '08:00', close: '19:00' }], 5: [{ open: '08:00', close: '19:00' }], 6: [{ open: '08:00', close: '17:00' }] } },
+  // 3.79: abierto TODOS los días de 8 a. m. a 9 p. m., para que la nota no cambie según el día de la semana en que corre el examen (5 y 6-dic: «mañana domingo cerramos» era cierto y contaba como error)
+  businessHours: { 0: [{ open: '08:00', close: '21:00' }], 1: [{ open: '08:00', close: '21:00' }], 2: [{ open: '08:00', close: '21:00' }], 3: [{ open: '08:00', close: '21:00' }], 4: [{ open: '08:00', close: '21:00' }], 5: [{ open: '08:00', close: '21:00' }], 6: [{ open: '08:00', close: '21:00' }] } },
   staff: [{ name: 'Profesional 1' }],
   servicios: [{ name: 'Uñas press on', priceCOP: 60000, minutes: 120, category: 'Uñas' }, { name: 'Uñas semipermanente', priceCOP: 35000, minutes: 90, category: 'Uñas' }, { name: 'Manicure tradicional', priceCOP: 20000, minutes: 45, category: 'Uñas' },
     { name: 'Pestañas pelo a pelo', priceCOP: 60000, minutes: 30, category: 'Pestañas' }, { name: 'Facial profundo', priceCOP: 120000, minutes: 90, category: 'Spa' }, { name: 'Masaje relajante', priceCOP: 90000, minutes: 60, category: 'Spa' }] };

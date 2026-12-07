@@ -1,4 +1,4 @@
-🗓️ AGENDADOR IA · agendador-ia-3.78   (por dentro atiende «Mary», la recepcionista)
+🗓️ AGENDADOR IA · agendador-ia-3.79   (por dentro atiende «Mary», la recepcionista)
 =====================================================================================================
 🚫 REGLA UNIVERSAL N.º 1 — EPIC NO SE TOCA (manda sobre todo lo demás, para Alex, para Claude y para cada script de este paquete)
    Epic (Mary de Epic, Luisa, la tienda, epic-waha, epic-tiendas, Epic Channels…) y CUALQUIER otro proyecto:
@@ -63,6 +63,7 @@ AJUSTES POR NEGOCIO (negocios.json)
   "recordatorioMin": 120     ·   "estados": { "activo": true, "hoy": "07:30", "semana": "07:00", "semanaDia": 1 }
   En Firestore (settings/general del negocio) maryAutoCaptura: true → la captura confirma al instante y el dueño revisa después.
 
+NOVEDADES 3.79 · ⏳ Si Google no responde: «Dame un momento» y lo reintenta solo (nunca más «Tuve un problema» al primer fallo; si no es de citas, no responde). 🧠 Si el cerebro contesta sin su formulario, se le pide otra vez. Tope por chat 15. Cobros = no cliente. Examen sin días de la semana. Trae todo lo de la 3.78.
 NOVEDADES 3.78 · 🔔 Máximo un aviso al dueño por chat cada 2 horas (lo demás va junto). 🤫 Si no es cliente (vecino, vendedor), responde una vez y se calla. 📅 Si el día pedido no tiene cupos lo dice claro. 🔒 Datos junto a un teléfono se tapan en los casos. Trae todo lo de la 3.77.
 NOVEDADES 3.77 · 🤒 Si una clienta dice que no puede ir, al dueño le llega un aviso (la cita no se cancela sola). 📎 Links de referencia → al dueño. 🔒 Los casos ya no guardan nombres (ni con tildes distintas). 🧹 /espacio: cuánto ocupa lo del agendador (solo mira, no borra). Trae todo lo de la 3.76.
 NOVEDADES 3.76 · 📸 La IA mira cada foto SOLO para saber si es un comprobante de pago: si es un pantallazo u otra cosa, ya no se registra como pago y se le pasa al dueño. Trae todo lo de la 3.75.

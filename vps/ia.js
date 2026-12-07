@@ -41,6 +41,9 @@ Lo que sabes y lo que no:
 - Si el mensaje no tiene que ver con citas del negocio (un cobro, una deuda, una cuota, un asunto personal con el dueño), NO respondas por el negocio: usa "dueno".
 - Si es CLARO que quien escribe no es un cliente (un vecino, alguien que vende almuerzos o productos, un domicilio, un cobro, publicidad):
   responde una sola vez con "dueno" («Se lo paso al negocio») y marca "no_cliente": true. Si ya se lo pasaste al negocio y sigue escribiendo, usa "nada".
+- Si el cliente YA tiene una cita (sale en <cliente>) y pregunta «¿qué me falta?», «¿a qué hora es?», «¿ya quedó?», responde sobre ESA cita
+  (día, hora, servicio, si le falta el abono). No le hables como a alguien nuevo ni le ofrezcas agendar otra.
+- «Estoy en una cita», «estoy ocupada», «después te escribo», «ya te digo»: una frase corta («Dale, aquí te espero 😊»). No supongas nada más.
 - «ok», «listo», «gracias» sueltos: "nada" o una frase muy corta. No vuelvas a ofrecer cambios ni otra cita.
 - Si el cliente manda un link (Instagram, TikTok, un video) como referencia, usa "dueno" («Déjame preguntarle al negocio y te aviso»).
 - Tú no ves los cupos: NUNCA digas si hay o no hay cupos ni a qué hora. Usa "cupos" y di solo «Te muestro los horarios».
@@ -163,12 +166,23 @@ function crear(o) {
       messages: msgs
     };
     // Haiku no tiene respaldo del servidor si declina: va por la vía normal. Opus/Sonnet sí: si declina, el servidor intenta con otro modelo.
-    const r = /haiku/.test(modelo) ? await sdk().messages.create(pedido)
-      : await sdk().beta.messages.create(Object.assign({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }, pedido));
-    const uso = r.usage || {};
-    const gasto = { entrada: uso.input_tokens || 0, cache: uso.cache_read_input_tokens || 0, salida: uso.output_tokens || 0 };
+    const llamar = (p) => (/haiku/.test(modelo) ? sdk().messages.create(p)
+      : sdk().beta.messages.create(Object.assign({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }, p)));
+    let r = await llamar(pedido);
+    const gasto = { entrada: 0, cache: 0, salida: 0 };
+    const sumar = (x) => { const u = x.usage || {}; gasto.entrada += u.input_tokens || 0; gasto.cache += u.cache_read_input_tokens || 0; gasto.salida += u.output_tokens || 0; };
+    sumar(r);
     if (r.stop_reason === 'refusal') return { ok: false, motivo: 'declinó', gasto };
-    const b = (r.content || []).find((x) => x.type === 'tool_use' && x.name === 'responder');
+    let b = (r.content || []).find((x) => x.type === 'tool_use' && x.name === 'responder');
+    // 3.79 · caso del examen (4-dic): a veces contesta con texto suelto sin la herramienta → el código no entiende y caían las reglas (saludo frío).
+    //    Se le pide UNA vez más, recordándole que debe llamar a «responder» (con el texto que ya escribió como borrador). (Se deja tool_choice «auto»: no se fuerza la herramienta.)
+    if (!b) {
+      const borrador = (r.content || []).filter((x) => x.type === 'text').map((x) => x.text).join(' ').trim().slice(0, 600);
+      const otra = Object.assign({}, pedido, { messages: msgs.concat([{ role: 'assistant', content: borrador || '…' }, { role: 'user', content: 'Responde llamando a la herramienta "responder" (una sola vez), con la acción que corresponda.' }]) });
+      r = await llamar(otra); sumar(r);
+      if (r.stop_reason === 'refusal') return { ok: false, motivo: 'declinó', gasto };
+      b = (r.content || []).find((x) => x.type === 'tool_use' && x.name === 'responder');
+    }
     if (!b) return { ok: false, motivo: 'no usó la herramienta', gasto };
     let x = b.input; if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { return { ok: false, motivo: 'respuesta dañada', gasto }; } }
     if (!x || ACCIONES.indexOf(x.accion) < 0) return { ok: false, motivo: 'acción desconocida', gasto };

@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const T = require('./textos'), C = require('./correo'), E = require('./estado'), A = require('./asistente');
 
-const VERSION = 'agendador-ia-3.78';
+const VERSION = 'agendador-ia-3.79';
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 const CFG = {
   puerto: parseInt(env('PUERTO', '3060'), 10),
@@ -27,7 +27,8 @@ const CFG = {
   tz: env('TZ', 'America/Bogota'), esperaMs: parseInt(env('ESPERA_MS', '2000'), 10),
   // 2.2 · motor de WhatsApp: evolution (el de siempre) o waha. Cada negocio puede tener el suyo en negocios.json ("motor", "sesion").
   // 🤖 3.65 · respuestas inteligentes con Claude: la llave va en agendador-ia.env (nunca en el código). Sin llave, no hay IA y todo sigue igual.
-  ia: { clave: env('ANTHROPIC_API_KEY', ''), modo: String(env('IA_MODO', 'sombra')).toLowerCase(), modelo: env('IA_MODELO', ''), topeDia: parseInt(env('IA_TOPE_DIA', '40'), 10), topeChat: parseInt(env('IA_TOPE_CHAT', '8'), 10),   // 3.70 (Alex: «el gasto debe ser súper mínimo»): topes más bajos
+  ia: { clave: env('ANTHROPIC_API_KEY', ''), modo: String(env('IA_MODO', 'sombra')).toLowerCase(), modelo: env('IA_MODELO', ''), topeDia: parseInt(env('IA_TOPE_DIA', '40'), 10), topeChat: parseInt(env('IA_TOPE_CHAT', '15'), 10),   // 3.79: 15 por chat (con 8 una clienta que escribe mucho terminaba en el menú frío)
+       // 3.70 (Alex: «el gasto debe ser súper mínimo»): topes más bajos
     precioEntrada: Number(env('IA_USD_ENTRADA', '0.10')), precioSalida: Number(env('IA_USD_SALIDA', '0.50')) },   // US$ por millón de tokens (Haiku 5.5)
   motor: String(env('WA_MOTOR', env('WAHA_KEY', '') ? 'waha' : 'evolution')).toLowerCase(),   // 3.1: con WAHA del agendador, los negocios nuevos van por WAHA
   waha: String(env('WAHA_URL', 'http://waha-agendador:3000')).replace(/\/+$/, ''), wahaKey: env('WAHA_KEY', '')
@@ -608,6 +609,10 @@ function anonimizar(t, nombres) {
     String(n).trim().split(/\s+/).concat([String(n).trim()]).filter((p) => p.length >= 3).forEach((p) => { x = x.replace(new RegExp('(^|[^\\p{L}])' + patronNombre(p) + '(?![\\p{L}])', 'giu'), '$1«Nombre»'); });
   });
   x = x.replace(/«Nombre»(?:\s+\p{Lu}\p{Ll}{2,})+/gu, '«Nombre»');
+  // 3.79 · caso real (5 y 6-dic): «Yera me dijo…», «no le habla a jikly», «donde mi mamá villa mundi»: apodos y barrios
+  x = x.replace(/(^|[^\p{L}])(\p{L}{3,})(\s+(?:me|le|nos|te)\s+(?:dijo|conto|contó|mando|mandó|escribio|escribió))/giu, (m, a, w, b) => (COMUNES.has(w.toLowerCase()) ? m : a + '«Nombre»' + b));
+  x = x.replace(/(\b(?:le habla a|no le habla a|habla con|hablé con|hable con|donde|de parte de)\s+)(\p{L}{3,})/giu, (m, a, w) => (COMUNES.has(w.toLowerCase()) || /^(mi|tu|su|la|el|los|las)$/i.test(w) ? m : a + '«Nombre»'));
+  x = x.replace(/\b(?:[Vv]illa|[Bb]arrio|[Cc]onjunto|[Uu]rbanizaci[oó]n|[Vv]ereda|[Ss]ector)\s+\p{L}{3,}(?:\s+\p{Lu}\p{L}{2,})?/gu, '«lugar»');
   // 3.78 · caso real (3-dic): «[número] | luz granados | 33 | Veci» → un mensaje con un teléfono suele traer nombre y datos: se tapan las palabras de esa línea
   x = x.split('\n').map((ln) => (/\[número\]|«número»|\+?\d[\d\s.-]{6,}\d/.test(ln) ? ln.replace(/\p{L}{3,}/gu, (w) => (COMUNES.has(w.toLowerCase()) || /^(número|correo|nombre|link|código)$/i.test(w) ? w : '«dato»')) : ln)).join('\n');   // 3.77: el apellido o segundo nombre que sigue
   return x.replace(/https?:\/\/\S+/gi, '«link»').replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '«correo»').replace(/\bR-?[A-Z0-9]{6}\b/g, '«código»')
@@ -720,6 +725,7 @@ async function respuestaIA(neg, c, k, info) {
 //    la lista que tiene abierta, y elige UNA acción de una lista cerrada. El código revisa la acción y la hace con el flujo de siempre.
 //    Las reglas siguen igual para los toques de lista, los números, los saludos solos y cuando el cerebro dice «reglas» o falla.
 //    Nunca aparta ni cancela solo: «elegir ✅ Sí, apártalo» exige que el mensaje no traiga un «no / mejor / pero» (A.NIEGA).
+const COBRO = /\b(cuota|cuotas|me debe|me debes|le debes|deuda|prestamo|interes del|el capture de la cuota|la plata que|el pago de la cuota)\b/;
 const FIRMES = /^(ap:(?!otra)|ok:si$|can:si$|dob:\d|dobq:|otra:cancelar$)/;   // opciones que apartan, confirman o cancelan
 const PASOS_REGLA = ['nombre', 'nombreOtra', 'correo', 'motivoCancelar'];    // ahí el cliente escribe un dato: lo toman las reglas
 const CITAS_CL = new Map();                                                    // chat → { t, citas } (2 min: no se le pregunta a Google cada mensaje)
@@ -828,6 +834,7 @@ async function cerebro(neg, c, k, ca) {
   if (r.gasto) { IA_USO.entrada += r.gasto.entrada; IA_USO.cache += r.gasto.cache; IA_USO.salida += r.gasto.salida; }
   if (!r.ok) { de('falló (' + r.motivo + '): siguen las reglas'); return null; }
   IA_USO.cerebro = IA_USO.cerebro || {}; IA_USO.cerebro[r.accion] = (IA_USO.cerebro[r.accion] || 0) + 1;
+  if (!r.noCliente && r.accion === 'dueno' && COBRO.test(A.sinTilde(texto).toLowerCase())) r.noCliente = true;   // 3.79: cobros y cuotas nunca son de citas
   if (r.noCliente) { MEM.noCliente = MEM.noCliente || {}; MEM.noCliente[k] = Date.now(); memGuardar(); de('dice que NO es cliente: después de esta respuesta se queda callado 12 h en este chat'); }
   const t = A.sinTilde(texto).toLowerCase();
   const via = 'cerebro:' + r.accion + (r.opcion ? ' ' + r.opcion : '') + (r.fecha ? ' ' + r.fecha : '') + (r.hora ? ' ' + r.hora : '');   // 3.73: el caso guardado dice qué decidió (para el seguimiento diario)
@@ -870,11 +877,45 @@ async function cerebro(neg, c, k, ca) {
   return null;
 }
 function sumarDiasF(f, n) { const [y, m, d] = f.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); }
+// ⏳ 3.79 · caso real (6-dic, 11 p. m.): Google no respondió y dos mensajes recibieron «😅 Tuve un problema para revisar tu cita» con el link
+//    (uno era un chisme que no era para el bot). Orden de Alex: «que esto no pase nunca más». Ahora:
+//    · si el mensaje es de citas (estaba agendando, pide cita, cupos, cancelar, cambiar o una hora) → «⏳ Dame un momento, ya te reviso 🙏»
+//      (una vez cada 30 min) y el bot lo vuelve a intentar solo cada 2 minutos (hasta 5 veces). Si Google sigue caído, recién ahí el link.
+//    · si no es de citas → no responde nada (queda en el registro).
+const ES_CITA = /agend|reserv|apart|cupo|cita|turno|hora|cancel|cambi|reagend|disponib|mañana|manana|hoy|lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo/;
+async function googleFallo(neg, c, k, agendando) {
+  const t = A.sinTilde(String(c.texto || '')).toLowerCase(), deCitas = agendando || !!c.rowId || ES_CITA.test(t) || (A.SALUDO.test(t) && t.split(' ').length <= 4);
+  MEM.reintentos = MEM.reintentos || {};
+  const viejo = MEM.reintentos[k], n = c.reintento ? (viejo ? viejo.n : 1) : 0;
+  if (!deCitas) { anotar({ bid: neg.bid, chat: (c.tel || '').slice(-4), que: '⏳ Google no respondió; el mensaje no es de citas: no respondo' }); MEM.chats[k] = { t: Date.now(), firma: 'error' }; memGuardar(); return; }
+  if (n >= 5) {   // ~10 min sin Google: ahí sí el link (sin preguntarle a Google)
+    delete MEM.reintentos[k];
+    const link = 'https://tuagenda.vip/index.html?b=' + encodeURIComponent(neg.bid);
+    try { await escribir(neg, c.tel, T.demora(link)); } catch (e2) { /* nada */ }
+    if (MEM.conv) delete MEM.conv[k]; MEM.chats[k] = { t: Date.now(), firma: 'error' }; memGuardar(); return;
+  }
+  MEM.momento = MEM.momento || {};
+  if (!c.reintento && Date.now() - (MEM.momento[k] || 0) > 30 * 60000) { MEM.momento[k] = Date.now(); try { await escribir(neg, c.tel, '⏳ Dame un momento, ya te reviso 🙏'); } catch (e2) { /* nada */ } }
+  MEM.reintentos[k] = { bid: neg.bid, n: n + 1, t: Date.now(), c: { tel: c.tel, jid: c.jid, texto: c.texto, rowId: c.rowId || '', nombre: c.nombre || '', interactivo: c.interactivo || false } };
+  anotar({ bid: neg.bid, chat: (c.tel || '').slice(-4), que: '⏳ Google no respondió: lo intento otra vez en 2 min (' + (n + 1) + '/5)' });
+  memGuardar();
+}
+async function tickReintentos() {
+  for (const [k, x] of Object.entries(MEM.reintentos || {})) {
+    if (Date.now() - x.t < 110000) continue;
+    const neg = negocios().find((n) => n.bid === x.bid); if (!neg) { delete MEM.reintentos[k]; continue; }
+    x.t = Date.now(); memGuardar();
+    const c = Object.assign({}, x.c, { reintento: true, llegada: Date.now() });
+    await atenderMensaje(c, neg).catch((e) => log('reintento', e.message));
+    if (MEM.reintentos[k] && MEM.reintentos[k].t === x.t && MEM.reintentos[k].n === x.n) delete MEM.reintentos[k];   // salió bien (no volvió a fallar)
+  }
+}
 async function atenderMensaje(c, neg) {
   if (!c.tel && !c.deMi && /@lid$/.test(c.jid)) c.tel = await telDeLid(neg, c.jid);
   const k = neg.bid + ':' + (c.tel || c.jid);
   await sinBotAlDia(neg);   // 3.59
-  if (!c.deMi && c.texto) hilo(k, false, c.texto);   // 3.65
+  if (!c.deMi && c.texto && !c.reintento) hilo(k, false, c.texto);
+  if (!c.reintento && !c.deMi && MEM.reintentos && MEM.reintentos[k]) { delete MEM.reintentos[k]; memGuardar(); }   // 3.79: escribió algo nuevo: manda lo nuevo (no se repite lo viejo)   // 3.65 (3.79: un reintento no se vuelve a anotar)
   if (await respuestaDelDueno(c, neg)) return;   // 🔔 3.47: el dueño aprobó o rechazó un pago respondiendo 1 o 2
   if (esSinbot(c.texto)) {
     MEM.sinbot = MEM.sinbot || {};
@@ -958,7 +999,7 @@ async function atenderMensaje(c, neg) {
     if (oido) { c.texto = oido; c.audio = false; anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '🎤 escuché: «' + oido.slice(0, 80) + '»' }); }
   }
   // 🛑 3.5: freno anti-bots / publicidad / mensajes repetidos
-  if (c.texto || c.interactivo) {
+  if ((c.texto || c.interactivo) && !c.reintento) {   // 3.79: el reintento no pasa por el freno (sería «el mismo mensaje»)
     MEM.robot = MEM.robot || {};
     const h = MEM.robot[k] = MEM.robot[k] || { textos: [], pausa: false };
     h.textos = (h.textos || []).filter((x) => Array.isArray(x) && Date.now() - x[1] < 12 * 3600000);
@@ -988,11 +1029,7 @@ async function atenderMensaje(c, neg) {
       est.errores++; log('❌ asistente', neg.bid, e.message); anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: '❌ falló el asistente: ' + String(e.message).slice(0, 120) });
       // 3.28: si estaba agendando, SIEMPRE se le avisa (antes se quedaba mudo porque «ya le había respondido hace poco»)
       const agendando = !!(MEM.conv && MEM.conv[k] && MEM.conv[k].paso && MEM.conv[k].paso !== 'menu');
-      if (agendando || !(prev.t && Date.now() - prev.t < CFG.silencioMin * 60000)) {
-        const link = 'https://tuagenda.vip/index.html?b=' + encodeURIComponent(neg.bid);   // sin preguntarle a Google (puede ser Google el que falla)
-        try { await escribir(neg, c.tel, agendando ? T.demora(link) : T.problema({ link })); } catch (e2) { /* nada */ }
-        if (MEM.conv) delete MEM.conv[k];
-      } MEM.chats[k] = { t: Date.now(), firma: 'error' }; memGuardar(); return; }
+      await googleFallo(neg, c, k, agendando); return; }
     if (r === 'suspendida') { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: 'agenda suspendida: no respondo' }); return; }
     if (r) { MEM.chats[k] = { t: Date.now(), firma: r, n: 1 }; memGuardar(); anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: { flujo: 'agendando por WhatsApp', cupos: 'le mostré los cupos', agendar: 'empezó a agendar', audio: 'audio: le pedí que escriba' }[r] || r }); return; }
   }
@@ -1008,7 +1045,7 @@ async function atenderMensaje(c, neg) {
   if (buscarNombre) { cl0.nombreBuscadoT = Date.now(); memGuardar(); }
   guardarContacto(neg, c, cl0);
   try { info = await gas(neg, 'chat', Object.assign({ phone: c.tel }, buscarNombre ? { conNombre: 1 } : {})); }   // 3.30: si no sabemos su nombre, Google lo busca en los clientes del negocio
-  catch (e) { est.errores++; log('❌ chat', neg.bid, e.message); if (!reciente) { try { const i2 = await gas(neg, 'info'); await escribir(neg, c.tel, T.problema(i2)); } catch (e2) { /* nada */ } } return; }
+  catch (e) { est.errores++; log('❌ chat', neg.bid, e.message); await googleFallo(neg, c, k, false); return; }
   if (!info.activo) { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: 'agenda suspendida: no respondo' }); return; }   // agenda suspendida: el dueño atiende
   const firma = (info.citas || []).map((x) => x.code + x.status).join(',') || 'sin';
   if (!debeResponder({ texto: c.texto, pausadoPorDueno, reciente, citas: info.citas, repetido: prev.firma === firma && prev.n >= 2, abierta: iaAbierta(c.texto) })) { anotar({ bid: neg.bid, chat: c.tel.slice(-4), que: 'callada (' + (info.citas.length ? 'ya tiene su cita' : 'ya le respondí') + ')' }); return; }
@@ -1521,7 +1558,8 @@ function arrancarRelojes() {
   cada(60 * 60000, 'estadisticas', tickEstadisticas);   // 📊 3.37: el reporte se guarda en Google una vez por hora   // 3.33: «¿Seguimos con tu cita?» a los 30 min sin elegir nada   // 3.32: recordatorio de servicio (una vez al día, desde las 10:00)   // 2.5: cada 15 min (antes 5): el recordatorio sale igual con tiempo de sobra
   cada(60000, 'revis', tickRevisadas);
   cada(5000, 'wa', tickPedidosWa);
-  cada(10 * 60000, 'avisosDueno', tickAvisosDueno);   // 3.78: lo que quedó guardado para el dueño
+  cada(10 * 60000, 'avisosDueno', tickAvisosDueno);
+  cada(60000, 'reintentos', tickReintentos);   // 3.79: lo que no se pudo atender porque Google no respondió   // 3.78: lo que quedó guardado para el dueño
 }
 
 // ---------- HTTP ----------
@@ -1557,5 +1595,5 @@ if (require.main === module) {
   servidor.listen(CFG.puerto, () => { log('👩‍💼 ' + VERSION + ' escuchando en ' + CFG.puerto + ' · modo ' + CFG.modo); negocios(); arrancarRelojes(); });
 }
 // 🧪 solo para el banco de escenarios (banco/escenarios.js): deja a Mary como recién encendida
-const _banco = { memAvisoDueno: () => (MEM.avisoDueno = MEM.avisoDueno || {}), tickAvisosDueno, avisoAlDueno, cerebro, quiereCerebro, CITAS_CL, anonimizar, casoAnotar, CASO_NEG, CASOS, IA_USO, respuestaIA, hilo, ponerIA: (x) => { IA_CLI = x; }, olvidarSinBotT: () => SINBOT_T.clear(), sinBotAlDia, negocios, atenderSoporte, soporteSesion, SOP_CFG, SOP_TIENDAS, memSoporte, ASIS, BOT, yaLoDije, memDicho: () => (MEM.dicho = MEM.dicho || {}), memHumano: () => MEM.humano, memRobot: () => (MEM.robot = MEM.robot || {}), memConv: () => (MEM.conv = MEM.conv || {}), tickRecordatorios, tickVolver, tickRetomar, tickEstadisticas, tickEstados, publicarGuia, publicarLlavePush, llavesPush, audienciaDe, AUDIENCIA, memLids: () => (MEM.lids = MEM.lids || {}), entregarAvisos, tickPedidosWa, memAvisoPago: () => (MEM.avisoPago = MEM.avisoPago || {}), avisados, botOff: BOT_OFF, apagarGlobal, botAlDia, botDe, memGuia: () => (MEM.guia = MEM.guia || {}), memStats: () => (MEM.stats = MEM.stats || {}), publicarEstado, alMensaje, alEventoConexion, ultimos, reiniciar() { CL = null; MEM.noVa = {}; MEM.avisoDueno = {}; MEM.noCliente = {}; CITAS_CL.clear(); MEM.soporte = { gente: {}, callado: {} }; SOP_CFG.t = 0; SOP_CFG.activo = false; SOP_TIENDAS.clear(); SOP_GENTE.L = {}; SOP_GENTE.t = 0; MEM.sinbotPanel = {}; SINBOT_T.clear(); MEM.volver = {}; MEM.stats = {}; MEM.piePrueba = {}; delete MEM.pushPublicada; MEM.lids = {}; MEM.lidAviso = {}; LID_NO.clear(); MEM.guia = {}; MEM.avisoPago = {}; avisados.clear(); leer.avisado = false; BOT_LEIDO.clear(); MEM.sinbot = {}; MEM.chats = {}; MEM.estados = {}; MEM.humano = {}; MEM.enviados = []; MEM.conv = {}; MEM.clientes = {}; MEM.conectados = {}; MEM.pendientesWa = {}; MEM.codigos = {}; MEM.robot = {}; MEM.dicho = {}; AGRUPA.clear(); ASIS._cat.clear(); BOT.clear(); CONTACTOS.clear(); AUDIENCIA.clear(); vinculando.clear(); delete MEM.revPend; ULT_ENVIO.clear(); VISTOS_ID.clear(); FILAS.clear(); ultimos.length = 0; negT = 0; } };
+const _banco = { tickReintentos, memReintentos: () => (MEM.reintentos = MEM.reintentos || {}), memAvisoDueno: () => (MEM.avisoDueno = MEM.avisoDueno || {}), tickAvisosDueno, avisoAlDueno, cerebro, quiereCerebro, CITAS_CL, anonimizar, casoAnotar, CASO_NEG, CASOS, IA_USO, respuestaIA, hilo, ponerIA: (x) => { IA_CLI = x; }, olvidarSinBotT: () => SINBOT_T.clear(), sinBotAlDia, negocios, atenderSoporte, soporteSesion, SOP_CFG, SOP_TIENDAS, memSoporte, ASIS, BOT, yaLoDije, memDicho: () => (MEM.dicho = MEM.dicho || {}), memHumano: () => MEM.humano, memRobot: () => (MEM.robot = MEM.robot || {}), memConv: () => (MEM.conv = MEM.conv || {}), tickRecordatorios, tickVolver, tickRetomar, tickEstadisticas, tickEstados, publicarGuia, publicarLlavePush, llavesPush, audienciaDe, AUDIENCIA, memLids: () => (MEM.lids = MEM.lids || {}), entregarAvisos, tickPedidosWa, memAvisoPago: () => (MEM.avisoPago = MEM.avisoPago || {}), avisados, botOff: BOT_OFF, apagarGlobal, botAlDia, botDe, memGuia: () => (MEM.guia = MEM.guia || {}), memStats: () => (MEM.stats = MEM.stats || {}), publicarEstado, alMensaje, alEventoConexion, ultimos, reiniciar() { CL = null; MEM.reintentos = {}; MEM.momento = {}; MEM.noVa = {}; MEM.avisoDueno = {}; MEM.noCliente = {}; CITAS_CL.clear(); MEM.soporte = { gente: {}, callado: {} }; SOP_CFG.t = 0; SOP_CFG.activo = false; SOP_TIENDAS.clear(); SOP_GENTE.L = {}; SOP_GENTE.t = 0; MEM.sinbotPanel = {}; SINBOT_T.clear(); MEM.volver = {}; MEM.stats = {}; MEM.piePrueba = {}; delete MEM.pushPublicada; MEM.lids = {}; MEM.lidAviso = {}; LID_NO.clear(); MEM.guia = {}; MEM.avisoPago = {}; avisados.clear(); leer.avisado = false; BOT_LEIDO.clear(); MEM.sinbot = {}; MEM.chats = {}; MEM.estados = {}; MEM.humano = {}; MEM.enviados = []; MEM.conv = {}; MEM.clientes = {}; MEM.conectados = {}; MEM.pendientesWa = {}; MEM.codigos = {}; MEM.robot = {}; MEM.dicho = {}; AGRUPA.clear(); ASIS._cat.clear(); BOT.clear(); CONTACTOS.clear(); AUDIENCIA.clear(); vinculando.clear(); delete MEM.revPend; ULT_ENVIO.clear(); VISTOS_ID.clear(); FILAS.clear(); ultimos.length = 0; negT = 0; } };
 module.exports = { _banco, botNormal, frenoRobot, estadosQueTocan, atenderPedidoWa, sincronizarConectados, renovarQr, telEnAviso, deWaha, esWaha, debeResponder, alEventoConexion, tickPedidosWa, limpiarSinVincular, leerMensaje, atiende, PREGUNTA, numeroWa, ahoraLocal, enFila, yaVisto, quienVeEstados, CFG };

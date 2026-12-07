@@ -241,7 +241,8 @@ test('Agenda suspendida → callada y lo deja escrito', async () => {
 test('Google falla (cupo agotado) → mensaje amable con el link, una sola vez', async () => {
   W.gasFalla = true;
   await llega(wahaMsg(CLIENTE, 'hola'));
-  assert.equal(W.enviados.length, 1); assert.match(W.enviados[0].texto, /problema/); assert.match(W.enviados[0].texto, /tuagenda\.vip/);
+  assert.equal(W.enviados.length, 1); assert.match(W.enviados[0].texto, /Dame un momento, ya te reviso/, '3.79: ya no «Tuve un problema»; lo reintenta solo');
+  W.gasFalla = false;
 });
 test('Foto del pago con cita esperando → «la recibí» y queda en revisión', async () => {
   W.proof = { ok: true, cita: { code: 'R-ABC123', status: 'payment_review' } };
@@ -1006,7 +1007,7 @@ test('3.28 · Google falla al buscar los días en medio del agendamiento → el 
   await llega(wahaMsg(CLIENTE, 'quiero agendar')); await llega(toca('cat:2')); await llega(toca('svc:e1'));
   W.falla = 'dias'; const g = W.gas.length;
   await llega(toca('mas:no', '✅ No, solo eso'));
-  assert.match(ultimo().texto, /Se me demoró el sistema/); assert.match(ultimo().texto, /tuagenda\.vip\/index\.html\?b=lina-spa/);
+  assert.match(ultimo().texto, /Dame un momento, ya te reviso/, '3.79: avisa y lo reintenta solo (el link sale solo si Google sigue caído 10 min)');
   assert.equal(W.gas.slice(g).filter((x) => x === 'info').length, 0, 'no le pregunta a Google (que es el que falla)');
   assert.match(B.ultimos.map((x) => x.que).join('|'), /falló el asistente: Tiempo de espera/);
   W.falla = null; await llega(wahaMsg(CLIENTE, 'agendar'));
@@ -1872,5 +1873,40 @@ test('3.78 · 🧠 Con agendar/cupos el cerebro ya no manda frase de puente (la 
   mundoCerebro({ accion: 'cupos', fecha: HOY, texto: 'Listo, para hoy jueves. Te muestro las opciones.' });
   await llega(wahaMsg(CLIENTE, 'agendar cita hoy jueves'));
   assert.ok(!W.enviados.some((x) => /para hoy jueves/.test(x.texto || ''))); assert.ok(ultimo().lista);
+  P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+});
+
+// ---------- ⏳ 3.79 · casos reales del 5 y 6-dic («que esto no pase nunca más») ----------
+test('3.79 · ⏳ Google no responde y el mensaje NO es de citas (un chisme) → no responde nada (antes: «Tuve un problema para revisar tu cita»)', async () => {
+  mundoNuevo(); W.gasFalla = true;
+  await llega(wahaMsg(CLIENTE, 'te voy a decir algo que creo que sabes, ella andaba triste'));
+  assert.equal(W.enviados.length, 0); assert.ok(B.ultimos.some((x) => /no es de citas: no respondo/.test(x.que)));
+  W.gasFalla = false;
+});
+test('3.79 · ⏳ Google no responde y SÍ es de citas → «Dame un momento» y lo reintenta solo; cuando Google vuelve, atiende', async () => {
+  mundoNuevo(); W.falla = 'cupos';
+  await llega(wahaMsg(CLIENTE, 'hay cupos hoy?'));
+  assert.equal(W.enviados.length, 1); assert.match(ultimo().texto, /Dame un momento, ya te reviso/);
+  assert.ok(!W.enviados.some((x) => /Tuve un problema/.test(x.texto)));
+  W.falla = null;
+  for (const x of Object.values(B.memReintentos())) x.t -= 120000;   // pasaron 2 minutos
+  await B.tickReintentos();
+  assert.ok(ultimo().lista, 'le llegaron los cupos'); assert.equal(Object.keys(B.memReintentos()).length, 0);
+});
+test('3.79 · ⏳ Si Google sigue caído 5 intentos, recién ahí el link (una sola vez «Dame un momento»)', async () => {
+  mundoNuevo(); W.falla = 'catalogo';
+  await llega(wahaMsg(CLIENTE, 'quiero agendar una cita'));
+  for (let i = 0; i < 6; i++) { for (const x of Object.values(B.memReintentos())) x.t -= 120000; await B.tickReintentos(); }
+  const t = W.enviados.map((x) => x.texto);
+  assert.equal(t.filter((x) => /Dame un momento/.test(x)).length, 1); assert.ok(t.some((x) => /Se me demoró el sistema/.test(x)));
+  assert.equal(Object.keys(B.memReintentos()).length, 0);
+  W.falla = null;
+});
+test('3.79 · 💸 Un cobro («la cuota de hoy») queda como «no es cliente»: después de pasarlo al dueño, el bot se calla', async () => {
+  mundoCerebro({ accion: 'dueno', texto: 'Se lo paso al negocio 🙏', preguntaDueno: 'cuota' });
+  await llega(wahaMsg(CLIENTE, 'Hola amiga buenas noches quedo atento a la cuota de hoy'));
+  await new Promise((ok) => setTimeout(ok, 3100));
+  await llega(wahaMsg(CLIENTE, 'Le envías el capture amiga'));
+  assert.equal(W.enviados.filter((x) => x.a === CLIENTE).length, 1); assert.ok(B.ultimos.some((x) => /no es cliente/.test(x.que)));
   P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
 });

@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.78** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.79** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,17 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-07 · agendador-ia-3.79 · ⏳ si Google falla, nunca más «Tuve un problema» · 🧠 el cerebro siempre con su formulario · 🎓 examen sin días de la semana
+- **Informes 4, 5 y 6-dic** (3.78): examen 88,5 → 76,9 → 82,7. La baja del fin de semana era del examen (el negocio de prueba cerraba domingo y el cerebro decía «mañana domingo cerramos», que era cierto). Alex: «Sí, que esto no pase nunca más».
+- **⏳ Google sin responder** (caso real 6-dic 11 p. m.: dos mensajes, uno un chisme, recibieron «😅 Tuve un problema para revisar tu cita» con el link): `googleFallo` + `tickReintentos`. Si el mensaje es de citas (o un saludo): «⏳ Dame un momento, ya te reviso 🙏» (una vez cada 30 min) y el bot lo reintenta solo cada 2 min, hasta 5 veces; si Google sigue caído ~10 min, recién ahí «Se me demoró el sistema» con el link. Si no es de citas: no responde. Si el cliente escribe algo nuevo, se atiende lo nuevo (el reintento viejo se descarta). El reintento no pasa por el freno de mensajes repetidos.
+- **🧠 Sin formulario** (examen 4-dic: «no usó la herramienta» → caían las reglas): si el cerebro contesta texto suelto, se le pide UNA vez más que use «responder» (el gasto de las dos se suma). `tool_choice` sigue en «auto».
+- **Tope por chat 15** (antes 8): una clienta que escribió mucho el 5-dic terminó en el menú frío. El tope por tienda sigue en 40/día.
+- **💸 Cobros y cuotas** («quedo atento a la cuota de hoy»): si el cerebro lo pasa al dueño, queda como «no es cliente» y el bot se calla 12 h en ese chat.
+- **Cerebro:** si la clienta YA tiene cita, «¿qué me falta?» / «¿a qué hora es?» se responde sobre ESA cita; «estoy en una cita / ocupada / después te escribo» → frase corta.
+- **🔒 Privacidad** (casos 5 y 6-dic): se tapan «X me dijo», «le habla a X», «donde X» y barrios («villa…», «barrio…»). Lo que se coló ya se borró a mano de la copia privada.
+- **🎓 Examen:** el negocio de prueba abre todos los días de 8 a. m. a 9 p. m. (la nota ya no cambia según el día); E25/E26 aceptan lo razonable; casos nuevos E27–E29 (29 en total).
+- Banco: 261 normal.
 
 ### 2026-12-04 · agendador-ia-3.78 · 🔔 avisos al dueño sin bombardear · 🤫 no clientes · 📅 día claro · 🔒 datos junto a un teléfono
 - **Informe 3-dic** (3.77 instalada): examen 97,9 (por versión 91,7); 24 consultas, US$0,0067; fotos «otra» 3 → al dueño (la 3.76 funciona). Alex: «sí» a las 5 correcciones.

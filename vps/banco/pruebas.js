@@ -952,3 +952,21 @@ test('3.78 · 🔒 Un mensaje con teléfono: se tapan las palabras de esa línea
   assert.equal(B.anonimizar('mi número es 3001234567, gracias', []), 'mi número es «número», gracias');
   assert.equal(B.anonimizar('quiero una cita mañana', []), 'quiero una cita mañana');
 });
+test('3.79 · 🧠 Si el cerebro contesta sin su herramienta, se le pide UNA vez más (y se suma el gasto de las dos)', async () => {
+  const IA = require('../ia'); let n = 0;
+  const falso = { messages: { create: async (p) => { n++; return n === 1 ? { usage: { input_tokens: 100, output_tokens: 10 }, content: [{ type: 'text', text: 'Ay qué pena, cuídate' }] }
+    : { usage: { input_tokens: 120, output_tokens: 15 }, content: [{ type: 'tool_use', name: 'responder', input: { accion: 'responder', texto: 'Ay, qué pena, cuídate mucho', pregunta_dueno: '', opcion: '', servicio: '', fecha: '', hora: '', no_cliente: false } }] }; } } };
+  const r = await IA.crear({ cliente: falso }).pensar({ negocio: {}, clienteInfo: {}, historial: [], mensaje: 'vomité en la terraza' });
+  assert.equal(n, 2); assert.equal(r.ok, true); assert.equal(r.accion, 'responder'); assert.equal(r.gasto.entrada, 220);
+});
+test('3.79 · 🔒 Apodos y barrios: «X me dijo», «le habla a X», «villa X»', () => {
+  const B = require('../principal')._banco;
+  assert.equal(B.anonimizar('Yera me dijo la profunda la tiene en 88', []), '«Nombre» me dijo la profunda la tiene en 88');
+  assert.equal(B.anonimizar('no le habla a jikly', []), 'no le habla a «Nombre»');
+  assert.equal(B.anonimizar('estoy donde mi mamá villa mundi', []), 'estoy donde mi mamá «lugar»');
+  assert.equal(B.anonimizar('hablé con la dueña', []), 'hablé con la dueña');
+});
+test('3.79 · 🎓 El examen no depende del día de la semana (el negocio de prueba abre todos los días)', () => {
+  const E = require('./examen');
+  for (let d = 0; d <= 6; d++) assert.ok((E.NEGOCIO.st.businessHours[d] || []).length, 'día ' + d);
+});
