@@ -6,7 +6,7 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const T = require('./textos'), C = require('./correo'), E = require('./estado'), A = require('./asistente');
 
-const VERSION = 'agendador-ia-3.79';
+const VERSION = 'agendador-ia-3.80';
 const env = (k, d) => (process.env[k] === undefined || process.env[k] === '' ? d : process.env[k]);
 const CFG = {
   puerto: parseInt(env('PUERTO', '3060'), 10),
@@ -601,6 +601,9 @@ function quitarApodos(x) {
 //    Ahora: los nombres se buscan sin importar tildes, el nombre de la cita también cuenta, y se tapan «¡Perfecto, Fulana!» y «tu cita en X quedó».
 const SIN_T = { a: '[aáàä]', e: '[eéèë]', i: '[iíìï]', o: '[oóòö]', u: '[uúùü]', n: '[nñ]' };
 const patronNombre = (p) => A.sinTilde(p).toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[aeioun]/g, (c) => SIN_T[c]);
+// 3.80 · caso real (7-dic): se colaron «Jordan» e «Ivana» (personas que la clienta nombró). Lista de nombres comunes: se tapan donde estén,
+//    con o sin mayúscula. Solo nombres que no son palabras normales (por eso no van Luz, Rosa, Paz, Sol, Flor, Ángel, Cruz…).
+const NOMBRES_COMUNES = new Set('alejandra alejandro alexander alexandra alicia ana andrea andres andrés angela ángela angie antonio camila camilo carlos carolina catalina cesar césar claudia cristian daniel daniela david diana diego edwin eliana emily esteban fabian fabián felipe fernanda fernando gabriel gabriela geraldine gloria guillermo gustavo hector héctor ingrid isabel isabella ivan iván ivana jaime janeth javier jeferson jefferson jenny jessica jhon jhonatan johana john jonathan jordan jorge jose josé juan juana julian julián juliana karen karina katherine kelly laura leidy leonardo liliana lina lorena luis luisa manuel manuela marcela margarita maria maría mariana mario marta martha mateo mauricio milena miguel monica mónica natalia nicolas nicolás nicole nubia oscar óscar pablo paola patricia paula ricardo roberto rodrigo sandra santiago sara sebastian sebastián sergio sofia sofía stefany tatiana valentina valeria vanessa veronica verónica viviana wilson yeraldin yesenia yuliana yurany zulma'.split(' '));
 function anonimizar(t, nombres) {
   let x = quitarApodos(String(t || ''));
   x = x.replace(/((?:^|[^\p{L}])(?:perfecto|perfecta|listo|lista|claro|genial|bien|vale|dale|ok|tranquil[ao]|con gusto|hola|gracias|ay)\s*,\s*)(\p{L}{3,}(?:\s+\p{L}{3,})?)/giu, (m, pre, w) => (/^\p{Lu}/u.test(w) && !COMUNES.has(w.split(' ')[0].toLowerCase()) ? pre + '«Nombre»' : m));
@@ -608,6 +611,8 @@ function anonimizar(t, nombres) {
   (nombres || []).filter((n) => n && String(n).trim().length >= 3).sort((a, b) => String(b).length - String(a).length).forEach((n) => {
     String(n).trim().split(/\s+/).concat([String(n).trim()]).filter((p) => p.length >= 3).forEach((p) => { x = x.replace(new RegExp('(^|[^\\p{L}])' + patronNombre(p) + '(?![\\p{L}])', 'giu'), '$1«Nombre»'); });
   });
+  x = x.replace(/\p{L}{3,}/gu, (w) => (NOMBRES_COMUNES.has(w.toLowerCase()) ? '«Nombre»' : w));   // 3.80
+  x = x.replace(/«Nombre»(?:\s+«Nombre»)+/g, '«Nombre»');
   x = x.replace(/«Nombre»(?:\s+\p{Lu}\p{Ll}{2,})+/gu, '«Nombre»');
   // 3.79 · caso real (5 y 6-dic): «Yera me dijo…», «no le habla a jikly», «donde mi mamá villa mundi»: apodos y barrios
   x = x.replace(/(^|[^\p{L}])(\p{L}{3,})(\s+(?:me|le|nos|te)\s+(?:dijo|conto|contó|mando|mandó|escribio|escribió))/giu, (m, a, w, b) => (COMUNES.has(w.toLowerCase()) ? m : a + '«Nombre»' + b));

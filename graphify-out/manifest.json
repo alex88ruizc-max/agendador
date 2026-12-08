@@ -54,15 +54,15 @@
     "semantic_hash": ""
   },
   "vps/banco/escenarios.js": {
-    "mtime": 1796665068.3810067,
-    "seen": 1796665511.8837104,
-    "ast_hash": "d0171016a870918986cf01447466aa75",
+    "mtime": 1796704257.1220975,
+    "seen": 1796704851.4204657,
+    "ast_hash": "b807b0926bfc2498bb38cf3f18e4930a",
     "semantic_hash": ""
   },
   "vps/banco/pruebas.js": {
-    "mtime": 1796664910.612623,
-    "seen": 1796665511.8837225,
-    "ast_hash": "266502312b9b592f9feead60442282c5",
+    "mtime": 1796704257.1220975,
+    "seen": 1796704851.4204743,
+    "ast_hash": "3b4ea9679f5b620776864d77cf41c71b",
     "semantic_hash": ""
   },
   "vps/banco/web.js": {
@@ -115,9 +115,9 @@
     "language": "language=.js"
   },
   "vps/gs/mary.gs": {
-    "mtime": 1796665223.339624,
-    "seen": 1796665511.8837795,
-    "ast_hash": "7461cf7cd46da45b12ffaefe4ce7ae93",
+    "mtime": 1796704559.9621272,
+    "seen": 1796704851.4205225,
+    "ast_hash": "f14b04a513b257107ff3867f79545f45",
     "semantic_hash": "",
     "language": "language=.js"
   },
@@ -152,9 +152,9 @@
     "semantic_hash": ""
   },
   "vps/principal.js": {
-    "mtime": 1796665223.3387015,
-    "seen": 1796665511.8838341,
-    "ast_hash": "48391814a4ac3392822a14fe59e3beb4",
+    "mtime": 1796704559.9609976,
+    "seen": 1796704851.4205596,
+    "ast_hash": "12170f8ce3b49ceb99db0307a205e5d6",
     "semantic_hash": ""
   },
   "vps/textos.js": {
@@ -182,9 +182,9 @@
     "semantic_hash": ""
   },
   "BITACORA.md": {
-    "mtime": 1796665223.35378,
-    "seen": 1796665511.8838735,
-    "ast_hash": "d13ffce8088799e55535e7f4ed5e113e",
+    "mtime": 1796704559.9759755,
+    "seen": 1796704851.4205859,
+    "ast_hash": "767639d4a2a6082420de353d06ebea93",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
@@ -218,9 +218,9 @@
     "semantic_hash": ""
   },
   "vps/LEEME.txt": {
-    "mtime": 1796665223.3541856,
-    "seen": 1796665511.8839283,
-    "ast_hash": "8559b8922c1b1dbd37a9dbc09016ec0c",
+    "mtime": 1796704559.9764497,
+    "seen": 1796704851.420621,
+    "ast_hash": "723b48dbb3fc58a631b960818d90bcea",
     "semantic_hash": ""
   },
   "vps/banco/reglas.js": {
@@ -242,9 +242,9 @@
     "semantic_hash": ""
   },
   "vps/asistente.js": {
-    "mtime": 1796604054.472045,
-    "seen": 1796665511.8836966,
-    "ast_hash": "74a8cc6929f722f53f1f1922363bb538",
+    "mtime": 1796704229.710436,
+    "seen": 1796704851.4204557,
+    "ast_hash": "c6d4479e6fc6785b7696729960a3bf77",
     "semantic_hash": ""
   },
   "vps/oido/oido.py": {
@@ -302,9 +302,9 @@
     "semantic_hash": ""
   },
   "vps/ia.js": {
-    "mtime": 1796664892.9457374,
-    "seen": 1796665511.8837898,
-    "ast_hash": "e71adb3970c05110a3b55509c0a2dbc2",
+    "mtime": 1796704247.8355522,
+    "seen": 1796704851.4205317,
+    "ast_hash": "a33abee62609734994f00fba2eb89265",
     "semantic_hash": ""
   },
   "vps/soporte.js": {

@@ -1910,3 +1910,15 @@ test('3.79 · 💸 Un cobro («la cuota de hoy») queda como «no es cliente»: 
   assert.equal(W.enviados.filter((x) => x.a === CLIENTE).length, 1); assert.ok(B.ultimos.some((x) => /no es cliente/.test(x.que)));
   P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
 });
+
+// ---------- 3.80 · casos reales del 7-dic ----------
+test('3.80 · «Me voy a hacer las 3D y las uñas» NO es «a las 3» (pestañas 3D)', async () => {
+  const A = require('../asistente');
+  assert.equal(A.horaPedida('Bueno mira me voy hacer las 3D y las uñas'), null);
+  assert.deepEqual(A.horaPedida('a las 3 pm'), { hm: '15:00' });
+});
+test('3.80 · «Agéndame para el 12» → los cupos de ese día (antes: los servicios y se olvidaba del día)', async () => {
+  mundoNuevo(); P.CFG.ia = { clave: '', modo: 'sombra', modelo: '', topeDia: 150, topeChat: 20 };
+  await llega(wahaMsg(CLIENTE, 'agendame para pasado mañana'));
+  assert.ok(ultimo().lista); assert.match(ultimo().texto, /Estos son los cupos del pasado/i);
+});

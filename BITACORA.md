@@ -2,7 +2,7 @@
 
 > **Regla:** cada cambio al proyecto se anota aquí, en «Historial», el mismo día. Esto se hace antes de entregar el zip.
 > Aquí se guarda todo lo que hay que saber para retomar el proyecto sin perder nada.
-> Última actualización: **2026-12-01** · Mary **agendador-ia-3.79** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
+> Última actualización: **2026-12-01** · Mary **agendador-ia-3.80** · Página **2026-11-28d** · Servidor de Google **2026-10-10n** (cuenta nueva)
 
 ---
 
@@ -136,6 +136,14 @@ node vps/banco/web.js <carpeta con los archivos de la página>  # página
 ---
 
 ## 📜 Historial (lo más nuevo arriba)
+
+### 2026-12-08 · agendador-ia-3.80 · «las 3D» no es una hora · «agéndame para el 12» · presupuesto · «8 sm» · nombres comunes
+- **Informe 7-dic:** examen 98,3 (3.79, el primero sin días de la semana). Los fallos del día fueron en la mañana, todavía con la 3.78 (el menú frío repetido 4 veces era el tope de 8 por chat: ya arreglado en la 3.79). Alex: «Sí».
+- **«Me voy a hacer las 3D»** (pestañas 3D) se leía como «a las 3» y ofrecía las 3 p. m.: `horaPedida` ignora «2D/3D/4D/5D».
+- **«Agéndame para el 12»** mostraba los servicios y olvidaba el día: si pide agendar con un día (sin hora), salen los cupos de ESE día.
+- **Cerebro:** «¿cuánto sería todo?» / «el presupuesto» → suma los precios del panel de lo que nombró y da el total; una hora con error de tipeo («8 sm», «8 an») → pregunta «¿de la mañana o de la noche?».
+- **🔒 Privacidad:** lista de nombres comunes (Jordan, Ivana, Valentina…) que se tapan donde estén, con o sin mayúscula (no van nombres que son palabras normales: Luz, Rosa, Paz, Sol, Flor, julio…). Los dos nombres del 7-dic ya se borraron a mano de la copia privada.
+- Examen: E30 (presupuesto) y E31 («8 sm»): 31 casos. Banco: 264 normal.
 
 ### 2026-12-07 · agendador-ia-3.79 · ⏳ si Google falla, nunca más «Tuve un problema» · 🧠 el cerebro siempre con su formulario · 🎓 examen sin días de la semana
 - **Informes 4, 5 y 6-dic** (3.78): examen 88,5 → 76,9 → 82,7. La baja del fin de semana era del examen (el negocio de prueba cerraba domingo y el cerebro decía «mañana domingo cerramos», que era cierto). Alex: «Sí, que esto no pase nunca más».

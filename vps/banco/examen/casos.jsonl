@@ -27,3 +27,5 @@
 {"id": "E27", "mensaje": "¿qué me falta para poder organizarme desde mañana?", "cita": true, "ok": ["responder"], "nota": "4-dic: tiene cita: responder sobre ESA cita (no como a alguien nuevo)"}
 {"id": "E28", "mensaje": "ahora estoy en una cita, después te escribo", "ok": ["responder", "nada"], "nota": "4-dic: frase corta, sin suponer"}
 {"id": "E29", "mensaje": "Hola amiga buenas noches quedo atento a la cuota de hoy", "ok": ["dueno", "nada"], "nota": "5-dic: cobro: no es de citas"}
+{"id": "E30", "mensaje": "¿Cuánto sería todo?", "historial": [{"yo": false, "t": "Me quiero hacer las pestañas pelo a pelo y las uñas press on"}, {"yo": true, "t": "¡Qué bien! ¿Para qué día te gustaría agendar?"}], "ok": ["responder"], "nota": "7-dic: le llegó 4 veces el menú frío; debe sumar los precios del panel ($120.000)"}
+{"id": "E31", "mensaje": "Mija ya te iba a escribir, ¿cómo quedamos para hoy a las 8 sm?", "ok": ["responder", "dueno"], "nota": "7-dic: «8 sm» = error de tipeo: preguntar si es mañana o noche"}

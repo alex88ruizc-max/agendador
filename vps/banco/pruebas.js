@@ -970,3 +970,9 @@ test('3.79 · 🎓 El examen no depende del día de la semana (el negocio de pru
   const E = require('./examen');
   for (let d = 0; d <= 6; d++) assert.ok((E.NEGOCIO.st.businessHours[d] || []).length, 'día ' + d);
 });
+test('3.80 · 🔒 Nombres comunes se tapan aunque estén en minúscula (no las palabras normales)', () => {
+  const B = require('../principal')._banco;
+  assert.equal(B.anonimizar('Para el grado de jordan', []), 'Para el grado de «Nombre»');
+  assert.equal(B.anonimizar('decirle a Ivana que ella me paga', []), 'decirle a «Nombre» que ella me paga');
+  assert.equal(B.anonimizar('¿tienes luz? quiero cita en julio', []), '¿tienes luz? quiero cita en julio');
+});

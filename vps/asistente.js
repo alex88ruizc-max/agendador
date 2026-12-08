@@ -61,7 +61,8 @@ function fechaPedida(texto, hoy) {
 // 3.11 · la hora escrita: «a las 3», «3pm», «3:30», «15:00», «4 de la tarde», «10 de la mañana», «mediodía», «temprano», «en la tarde»
 // En un negocio, una hora suelta de 1 a 7 es de la tarde («a las 3» = 3 p. m.).
 function horaPedida(texto) {
-  const t = conNumeros(texto).replace(/\ba la 1\b/, 'a las 1');
+  // 3.80 · caso real (7-dic): «me voy a hacer las 3D» (pestañas 3D) se leía como «a las 3». «2D/3D/4D/5D» no son horas.
+  const t = conNumeros(texto).replace(/\ba la 1\b/, 'a las 1').replace(/\b\d{1,2}\s?d\b/g, ' ');
   if (/medio ?dia/.test(t)) return { hm: '12:00' };
   const fin = (h, m, suf) => {
     h = Number(h); m = Number(m || 0); if (h > 23 || m > 59) return null;
@@ -775,6 +776,9 @@ function crear(dep) {
       const cat = await catalogo(neg); await propuesta(neg, c, saludo(c.k, cat.negocio, c.nombre, !cfg(neg, cat).saludoDiario)); return 'cupos';
     }
     if (QUIERE_CUPOS.test(t) && b.cupos) { if (await cerrada()) return 'suspendida'; const cat = await catalogo(neg); await cupos(neg, c, saludo(c.k, cat.negocio, c.nombre, !cfg(neg, cat).saludoDiario)); return 'cupos'; }
+    // 3.80 · caso real (7-dic): «agéndame para el 12» mostraba los servicios y se olvidaba del día → ahora muestra los cupos de ESE día
+    const fq = QUIERE_AGENDAR.test(t) && b.agendar && b.cupos && fechaPedida(c.texto, hoy());
+    if (fq) { if (await cerrada()) return 'suspendida'; const cat = await catalogo(neg); await cupos(neg, c, saludo(c.k, cat.negocio, c.nombre, !cfg(neg, cat).saludoDiario), fq); return 'cupos'; }
     if (QUIERE_AGENDAR.test(t) && b.agendar) { if (await cerrada()) return 'suspendida'; const cat = await catalogo(neg); await agendar(neg, c, saludo(c.k, cat.negocio, c.nombre, !cfg(neg, cat).saludoDiario)); return 'agendar'; }
     return null;
   }
